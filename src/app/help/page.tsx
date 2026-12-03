@@ -1,46 +1,59 @@
-'use client';
-
-export const dynamic = 'force-dynamic';
-
-import React, { useState } from 'react';
+import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArrowLeft, Mail, Phone } from 'lucide-react';
 import {
-  HelpCircle,
-  MessageSquare,
-  ShieldCheck,
-  ChevronDown,
-  ArrowLeft,
-  Mail,
-  Phone,
-  FileText,
-} from 'lucide-react';
+  JsonLd,
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+} from '@/components/seo/JsonLd';
+import HelpClient, { type FaqItem } from '@/components/support/HelpClient';
+
+export const metadata: Metadata = {
+  title: 'Help & Frequently Asked Questions',
+  description:
+    'Get answers about Stwapy campus meetups, direct buyer-seller chat & phone contact, Sponsored Boost plans, listing fees, and student ID verification.',
+  alternates: {
+    canonical: '/help',
+  },
+};
+
+const FAQS: FaqItem[] = [
+  {
+    q: 'How do buyers and sellers contact each other? (Is there delivery?)',
+    a: 'Stwapy does not provide shipping or courier delivery. Buyers can message sellers directly using Stwapy In-App Chat or call/WhatsApp the seller directly using the verified phone number on the listing page to agree on a safe campus meetup.',
+  },
+  {
+    q: 'How does the Sponsored Product / Boost feature work?',
+    a: 'Sellers can promote any active listing using Sponsored Boost plans: 24 Hours (₹9), 3 Days (₹19), or 5 Days (₹39). Sponsored products appear in the Sponsored Picks section and stay ranked at the top of marketplace search results until expiration.',
+  },
+  {
+    q: 'Are listing fees and Sponsored Boost charges refundable?',
+    a: 'No. Both price-range listing fees and Sponsored Boost charges (₹9 / ₹19 / ₹39) are strictly non-refundable once activated, even if you sell the item early or delete the listing.',
+  },
+  {
+    q: 'How should I inspect items and pay the seller?',
+    a: 'Always meet in a well-lit public area inside your college campus, inspect the textbook or gear thoroughly in person, and pay the seller directly via cash or UPI only after you are satisfied. Never pay advance booking money before seeing the item.',
+  },
+];
 
 export default function HelpPage() {
-  const faqs = [
-    {
-      q: 'How does campus peer delivery work?',
-      a: 'When you place an order, the student seller packs the item. A campus delivery agent or courier brings the item directly to your hostel gate or designated campus library spot. You verify the item and share your 4-digit Delivery OTP.',
-    },
-    {
-      q: 'What if the textbook or calculator is damaged or wrong?',
-      a: 'You can immediately refuse delivery or initiate a return within 7 days from your Account > My Orders page. Stwapy holds funds in escrow until you approve the item.',
-    },
-    {
-      q: 'How do sellers receive payments?',
-      a: 'Funds are credited to your Stwapy Seller Wallet as soon as the buyer provides the Delivery OTP. Payouts are transferred automatically to your linked UPI VPA or Bank Account every Friday, or instantly on request.',
-    },
-    {
-      q: 'How are students verified?',
-      a: 'Students upload their college ID cards during onboarding. The Stwapy campus moderation team validates student enrollment numbers against campus registries to assign the green Verified Student badge.',
-    },
-  ];
-
-  const [openIdx, setOpenIdx] = useState<number | null>(0);
-
   return (
     <div className="min-h-screen bg-slate-50/70 py-12 px-4 sm:px-6 lg:px-8">
+      <JsonLd
+        data={[
+          buildFaqSchema(FAQS),
+          buildBreadcrumbSchema([
+            { name: 'Home', url: '/' },
+            { name: 'Help & FAQs', url: '/help' },
+          ]),
+        ]}
+      />
       <div className="max-w-4xl mx-auto space-y-8">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-purple-800">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-purple-800"
+        >
           <ArrowLeft className="w-4 h-4" /> Back to Home
         </Link>
 
@@ -51,7 +64,9 @@ export default function HelpPage() {
           </span>
           <h1 className="text-3xl font-black mb-3">How can we help you today?</h1>
           <p className="text-sm text-purple-200/90 max-w-xl">
-            Get instant answers regarding orders, returns, seller payouts, student verification, and safe campus meeting spots.
+            Get instant answers regarding direct chat &amp; phone contact, Sponsored
+            Boosts, non-refundable listing fees, student verification, and safe
+            campus meeting spots.
           </p>
         </div>
 
@@ -62,9 +77,11 @@ export default function HelpPage() {
               <Mail className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-sm">Email Support</h3>
+              <h2 className="font-bold text-slate-900 text-sm">Email Support</h2>
               <p className="text-xs text-slate-500 mt-0.5">support@stwapy.com</p>
-              <span className="text-[10px] text-emerald-600 font-semibold block mt-1">Average response: 2 hours</span>
+              <span className="text-[10px] text-emerald-600 font-semibold block mt-1">
+                Average response: 2 hours
+              </span>
             </div>
           </div>
 
@@ -73,40 +90,17 @@ export default function HelpPage() {
               <Phone className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-sm">Campus Helpline</h3>
+              <h2 className="font-bold text-slate-900 text-sm">Campus Helpline</h2>
               <p className="text-xs text-slate-500 mt-0.5">+91 (0674) 289-STWAPY</p>
-              <span className="text-[10px] text-slate-400 block mt-1">Mon–Sat: 9:00 AM – 8:00 PM IST</span>
+              <span className="text-[10px] text-slate-400 block mt-1">
+                Mon–Sat: 9:00 AM – 8:00 PM IST
+              </span>
             </div>
           </div>
         </div>
 
         {/* FAQ Accordion */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-4">
-          <h2 className="text-lg font-bold text-slate-900 mb-2">Frequently Asked Questions</h2>
-          <div className="divide-y divide-slate-100">
-            {faqs.map((faq, idx) => {
-              const isOpen = openIdx === idx;
-              return (
-                <div key={idx} className="py-4">
-                  <button
-                    onClick={() => setOpenIdx(isOpen ? null : idx)}
-                    className="w-full flex items-center justify-between text-left gap-4 font-bold text-slate-900 text-sm hover:text-purple-800 transition-colors"
-                  >
-                    <span>{faq.q}</span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-purple-800' : ''}`}
-                    />
-                  </button>
-                  {isOpen && (
-                    <p className="text-xs text-slate-600 leading-relaxed mt-2.5 pr-6">
-                      {faq.a}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <HelpClient faqs={FAQS} />
       </div>
     </div>
   );

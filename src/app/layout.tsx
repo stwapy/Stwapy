@@ -4,22 +4,64 @@ import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import CartDrawer from '@/components/cart/CartDrawer';
 import OnboardingModal from '@/components/auth/OnboardingModal';
+import { SITE_URL, SITE_NAME, COMPANY_NAME, DEFAULT_OG_IMAGE } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Stwapy — Student Marketplace & Campus Shopping',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'Stwapy — Verified Student Marketplace & Campus Shopping',
+    template: '%s | Stwapy',
+  },
   description:
-    'Buy, sell, exchange and discover second-hand engineering books, drafters, calculators, laptops, bicycles, and hostel room essentials across colleges and universities.',
-  keywords: [
-    'Stwapy',
-    'student marketplace',
-    'campus shopping platform',
-    'buy sell textbooks',
-    'engineering drafter',
-    'scientific calculator',
-  ],
-  authors: [{ name: 'Stwapy Technologies Pvt LTD' }],
+    'Buy, sell, and exchange second-hand engineering books, drafters, calculators, laptops, bicycles, and hostel essentials with verified students on your campus.',
+  applicationName: SITE_NAME,
+  authors: [{ name: COMPANY_NAME }],
+  creator: COMPANY_NAME,
+  publisher: COMPANY_NAME,
+  alternates: {
+    canonical: '/',
+  },
+  icons: {
+    icon: '/logo/LOGO.png',
+    shortcut: '/logo/LOGO.png',
+    apple: '/logo/LOGO.png',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: 'Stwapy — Verified Student Marketplace & Campus Shopping',
+    description:
+      'Discover affordable pre-owned college textbooks, engineering drafters, laptops, bicycles, and hostel essentials from verified students across campuses.',
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: 'Stwapy — Verified Campus Student Marketplace',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Stwapy — Verified Student Marketplace & Campus Shopping',
+    description:
+      'Buy and sell second-hand textbooks, drafters, laptops, bicycles, and hostel essentials directly on campus.',
+    images: [DEFAULT_OG_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
 };
 
 export default function RootLayout({
@@ -33,7 +75,6 @@ export default function RootLayout({
         <AuthProvider>
           <CartProvider>
             <Navbar />
-            <CartDrawer />
             <OnboardingModal />
             <main className="flex-1">{children}</main>
             <Footer />

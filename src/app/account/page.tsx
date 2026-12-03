@@ -25,44 +25,44 @@ export default function AccountPage() {
 
   const accountLinks = [
     {
-      title: 'My Orders',
-      description: 'Track ongoing deliveries, view receipts, and past orders',
+      title: 'Direct Chats & Meetups',
+      description: 'Coordinate campus meetups directly via in-app chat or seller phone',
       href: '/account/orders',
       icon: Package,
-      badge: 'Active',
+      badge: 'Direct',
       color: 'text-purple-700 bg-purple-50',
     },
     {
-      title: 'Saved Addresses',
-      description: 'Manage campus hostel, college gate, and room delivery points',
+      title: 'Saved Meetup Spots',
+      description: 'Manage preferred campus library, gate, and food court meetup points',
       href: '/account/addresses',
       icon: MapPin,
       color: 'text-blue-700 bg-blue-50',
     },
     {
-      title: 'Returns & Exchanges',
-      description: 'Manage active item return requests and reverse pickups',
+      title: 'Meetup & Inspection Policy',
+      description: 'No delivery or reverse pickup — inspect items in person before paying',
       href: '/account/returns',
       icon: RotateCcw,
       color: 'text-amber-700 bg-amber-50',
     },
     {
-      title: 'Refunds & Payments',
-      description: 'Check refund statuses to your original UPI ID or Bank account',
+      title: 'Fees & Boost Policy',
+      description: 'Price-range listing fees and Non-Refundable Sponsored Boost plans (₹9/₹19/₹39)',
       href: '/account/refunds',
       icon: CreditCard,
       color: 'text-emerald-700 bg-emerald-50',
     },
     {
       title: 'Saved Wishlist',
-      description: 'Books and equipment saved for later purchase',
+      description: 'Books and equipment saved to contact sellers later',
       href: '/account/wishlist',
       icon: Heart,
       color: 'text-rose-700 bg-rose-50',
     },
     {
-      title: 'Help Center & Disputes',
-      description: 'Customer support, safe campus guidelines, and FAQs',
+      title: 'Help Center & Safety',
+      description: 'Direct contact tips, safe campus meetup rules, and FAQs',
       href: '/help',
       icon: HelpCircle,
       color: 'text-indigo-700 bg-indigo-50',
@@ -80,13 +80,16 @@ export default function AccountPage() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-slate-900">{user?.fullName || 'Student Account'}</h1>
+                <h1 className="text-xl font-bold text-slate-900">{user?.fullName || 'Guest Student'}</h1>
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  Verified Odisha Student
+                  {user ? 'Odisha Campus Member' : 'Sign in for Full Access'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-1">{user?.email || 'student@kiit.ac.in'} • {user?.phone || '+91 98765 43210'}</p>
+              <p className="text-xs text-slate-500 mt-1">
+                {user?.email || 'Not signed in'}
+                {user?.phone ? ` • ${user.phone}` : ''}
+              </p>
             </div>
           </div>
 

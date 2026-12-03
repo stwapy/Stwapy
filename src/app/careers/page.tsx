@@ -1,10 +1,16 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GraduationCap, Award, Users, Sparkles, ChevronLeft, ArrowRight, CheckCircle2, Mail } from 'lucide-react';
+import { JsonLd, buildBreadcrumbSchema } from '@/components/seo/JsonLd';
 
-export const metadata = {
-  title: 'Careers & Campus Leads — Stwapy',
-  description: 'Join Stwapy Technologies Pvt Ltd as a Campus Lead or Core Team member. Lead student commerce in your university.',
+export const metadata: Metadata = {
+  title: 'Careers & Campus Leads',
+  description:
+    'Join Stwapy Technologies Pvt. Ltd. as a Campus Ambassador, College Lead, or Tech Intern and lead peer-to-peer student commerce at your university.',
+  alternates: {
+    canonical: '/careers',
+  },
 };
 
 export default function CareersPage() {
@@ -18,6 +24,12 @@ export default function CareersPage() {
 
   return (
     <div className="min-h-screen bg-[#F5F5F7] py-12 px-4 sm:px-6 lg:px-8">
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', url: '/' },
+          { name: 'Careers & Campus Leads', url: '/careers' },
+        ])}
+      />
       <div className="max-w-4xl mx-auto space-y-10">
         <Link
           href="/"

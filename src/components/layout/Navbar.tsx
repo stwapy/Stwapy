@@ -31,7 +31,6 @@ import { useCart } from '@/context/CartContext';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { itemCount, setIsCartOpen } = useCart();
   const [searchQuery, setSearchQuery] = useState('');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [sellRestrictionModal, setSellRestrictionModal] = useState<null | 'NORMAL_USER' | 'PENDING' | 'REJECTED'>(null);
@@ -53,16 +52,13 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-14 sm:h-20 gap-2 sm:gap-4">
           {/* Logo & Brand Identity */}
           <div className="flex items-center shrink-0">
-            <Link href="/" className="flex items-center gap-1.5 sm:gap-2 group select-none">
+            <Link href="/" className="flex items-center group select-none">
               <img
-                src="/logo/LOGO.png"
-                alt="Stwapy Logo"
-                className="h-8 w-8 sm:h-11 sm:w-11 object-contain shrink-0 group-hover:scale-105 transition-transform duration-200"
-              />
-              <img
-                src="/logo/NAMELOGO.png"
+                src="/logo/logoNameNew.png"
                 alt="Stwapy"
-                className="h-5 sm:h-7 w-auto object-contain shrink-0"
+                width={249}
+                height={140}
+                className="h-10 sm:h-14 w-auto object-contain shrink-0 group-hover:scale-105 transition-transform duration-200"
               />
             </Link>
           </div>
@@ -86,15 +82,15 @@ export default function Navbar() {
 
           {/* Action CTAs & Auth Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Home / Buy Products Button - appears gracefully on wider phones and desktops */}
+            {/* Home / Browse Products Button */}
             <Link
               href="/"
               className="hidden min-[420px]:inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold text-[#222222] hover:text-[#5423A5] bg-[#F5F5F7] hover:bg-[#F1EAFE] border border-[#E5E7EB] transition-all cursor-pointer shrink-0"
-              title="Explore marketplace to buy student products"
+              title="Explore campus marketplace"
             >
               <Home className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#5423A5]" />
-              <span className="hidden xl:inline">Buy Products</span>
-              <span className="inline xl:hidden">Buy</span>
+              <span className="hidden xl:inline">Browse Items</span>
+              <span className="inline xl:hidden">Browse</span>
             </Link>
 
             {/* Sell Product CTA - Stwapy Purple #5423A5 with Smart Role Enforcement */}
@@ -135,20 +131,15 @@ export default function Navbar() {
               <span className="sm:hidden">Sell</span>
             </button>
 
-            {/* Shopping Bag Button with Orange Badge #FF7900 */}
-            <button
-              type="button"
-              onClick={() => setIsCartOpen(true)}
-              className="relative p-2 sm:p-2.5 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F5F5F7] transition-colors cursor-pointer text-[#222222] shrink-0"
-              aria-label="Open shopping cart"
+            {/* Direct Chat Shortcut Button */}
+            <Link
+              href={user ? '/dashboard?tab=messages' : '/auth/login?redirect=/dashboard?tab=messages'}
+              className="relative p-2 sm:p-2.5 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F1EAFE] transition-colors cursor-pointer text-[#5423A5] shrink-0"
+              aria-label="Open seller and buyer chats"
+              title="My Chats"
             >
-              <ShoppingBag className="w-5 h-5 text-[#222222]" />
-              {itemCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#FF7900] text-white font-black text-[10px] flex items-center justify-center animate-in zoom-in duration-200 shadow-sm">
-                  {itemCount}
-                </span>
-              )}
-            </button>
+              <MessageSquare className="w-5 h-5 text-[#5423A5]" />
+            </Link>
 
             {user ? (
               <div className="relative">
@@ -198,7 +189,6 @@ export default function Navbar() {
                     </div>
 
                     <div className="py-1">
-                      {/* Home / Buy Products Button */}
                       <Link
                         href="/"
                         onClick={() => setUserMenuOpen(false)}
@@ -206,8 +196,8 @@ export default function Navbar() {
                       >
                         <Home className="w-4 h-4 text-[#5423A5] shrink-0" />
                         <div>
-                          <span className="block font-bold">Home / Buy Products</span>
-                          <span className="text-[10px] text-[#6B7280] font-normal">Explore listings to buy items</span>
+                          <span className="block font-bold">Browse Marketplace</span>
+                          <span className="text-[10px] text-[#6B7280] font-normal">Contact sellers via chat or phone</span>
                         </div>
                       </Link>
 
@@ -217,16 +207,7 @@ export default function Navbar() {
                         className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#222222] hover:bg-[#F1EAFE] hover:text-[#5423A5]"
                       >
                         <Grid className="w-4 h-4 text-[#5423A5]" />
-                        <span>My Dashboard & Listings</span>
-                      </Link>
-
-                      <Link
-                        href="/dashboard?tab=orders"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#222222] hover:bg-[#F1EAFE] hover:text-[#5423A5]"
-                      >
-                        <PackageCheck className="w-4 h-4 text-[#FF7900]" />
-                        <span>My Campus Orders</span>
+                        <span>My Listings &amp; Boosts</span>
                       </Link>
 
                       <Link
@@ -234,8 +215,8 @@ export default function Navbar() {
                         onClick={() => setUserMenuOpen(false)}
                         className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#222222] hover:bg-[#F1EAFE] hover:text-[#5423A5]"
                       >
-                        <MessageSquare className="w-4 h-4 text-[#858585]" />
-                        <span>Messages</span>
+                        <MessageSquare className="w-4 h-4 text-[#FF7900]" />
+                        <span>Direct Chats</span>
                       </Link>
 
                       <Link

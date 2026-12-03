@@ -271,7 +271,51 @@ export interface Listing {
   viewCount: number;
   isFavoritedByMe?: boolean;
   moderationNotes?: string;
+  isSponsored?: boolean;
+  boostPlanId?: string;
+  boostPlanLabel?: string;
+  boostAmountPaid?: number;
+  boostStartedAt?: string;
+  boostExpiresAt?: string;
+  listingFeePaid?: number;
+  listingFeeSlabName?: string;
+  nonRefundableAccepted?: boolean;
   createdAt: string;
+}
+
+export interface ListingFeeSlab {
+  id: string;
+  name: string;
+  minPrice: number;
+  maxPrice: number;
+  fee: number;
+  isActive: boolean;
+  description: string;
+  updatedAt?: string;
+}
+
+export interface BoostPlan {
+  id: string;
+  name: string;
+  durationHours: number;
+  durationLabel: string;
+  price: number;
+  isActive: boolean;
+  isRefundable: false;
+  badgeText: string;
+  description: string;
+  updatedAt?: string;
+}
+
+export interface BusinessConfig {
+  feeSlabs: ListingFeeSlab[];
+  boostPlans: BoostPlan[];
+  policy: {
+    isRefundable: false;
+    summary: string;
+    deliverySupported: false;
+    contactModel: string;
+  };
 }
 
 export interface Category {
@@ -475,601 +519,6 @@ export const FALLBACK_INSTITUTIONS: Institution[] = [
   },
 ];
 
-export const FALLBACK_LISTINGS: Listing[] = [
-  {
-    id: 'list-od-001',
-    sellerId: 'user-student-odisha-003',
-    sellerName: 'Rohan Patra',
-    sellerEmail: 'student.odisha@kiit.ac.in',
-    sellerPhone: '+919876543212',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Higher Engineering Mathematics — B.S. Grewal (44th Edition)',
-    description: 'Standard textbook for 1st & 2nd year engineering mathematics at KIIT. In excellent condition, no torn pages or ink marks. Includes formula sheet.',
-    price: 450,
-    isNegotiable: true,
-    condition: 'LIKE_NEW',
-    categoryId: 'cat-books',
-    categoryName: 'Books & Notes',
-    stateCode: 'OD',
-    district: 'Khordha',
-    city: 'Bhubaneswar',
-    institutionId: 'inst-kiit',
-    institutionName: 'KIIT University',
-    meetingArea: 'Campus 6 Food Court / Central Library Gate',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-001',
-        url: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 142,
-    createdAt: '2026-10-26T10:15:00.000Z',
-  },
-  {
-    id: 'list-od-002',
-    sellerId: 'user-student-outr-004',
-    sellerName: 'Priya Nayak',
-    sellerEmail: 'student.new@outr.ac.in',
-    sellerPhone: '+919876543213',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Casio FX-991EX ClassWiz Non-Programmable Scientific Calculator',
-    description: 'Original genuine Casio FX-991EX calculator allowed in university semester exams. Matrix, calculus, complex numbers supported. New battery replaced.',
-    price: 850,
-    isNegotiable: false,
-    condition: 'LIKE_NEW',
-    categoryId: 'cat-stationery',
-    categoryName: 'Calculators & Kits',
-    stateCode: 'OD',
-    district: 'Khordha',
-    city: 'Bhubaneswar',
-    institutionId: 'inst-outr',
-    institutionName: 'OUTR (Formerly CET) Bhubaneswar',
-    meetingArea: 'OUTR Main Auditorium Gate',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-002',
-        url: 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 218,
-    createdAt: '2026-10-26T11:30:00.000Z',
-  },
-  {
-    id: 'list-od-003',
-    sellerId: 'user-student-vssut-005',
-    sellerName: 'Sourav Mohapatra',
-    sellerEmail: 'sourav.vssut@gmail.com',
-    sellerPhone: '+919876543214',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Omega Deluxe Mini Drafter + Engineering Drawing Board + Sheet Tube',
-    description: 'Complete 1st year engineering graphics kit. Unbreakable scales, smooth rotating head, includes steel clamps and waterproof black carry sheet holder.',
-    price: 550,
-    isNegotiable: true,
-    condition: 'GOOD',
-    categoryId: 'cat-stationery',
-    categoryName: 'Calculators & Kits',
-    stateCode: 'OD',
-    district: 'Sambalpur',
-    city: 'Burla',
-    institutionId: 'inst-vssut',
-    institutionName: 'VSSUT Burla',
-    meetingArea: 'Pulaha Hostel / Central Workshop',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-003',
-        url: 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 165,
-    createdAt: '2026-10-26T12:00:00.000Z',
-  },
-  {
-    id: 'list-od-004',
-    sellerId: 'user-student-iitbbs-006',
-    sellerName: 'Ananya Senapati',
-    sellerEmail: 'ananya.iitbbs@ac.in',
-    sellerPhone: '+919876543215',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Hercules Roadeo 21-Speed Gear Bicycle (Campus Commute Ready)',
-    description: 'Used for 1 year commuting between Brahmaputra Hostel and SES classrooms. Front suspension, disc brakes, brand new tires and bell. Free wire lock included.',
-    price: 3200,
-    isNegotiable: true,
-    condition: 'GOOD',
-    categoryId: 'cat-vehicles',
-    categoryName: 'Bicycles & Cycles',
-    stateCode: 'OD',
-    district: 'Khordha',
-    city: 'Jatni / Bhubaneswar',
-    institutionId: 'inst-iitbbs',
-    institutionName: 'IIT Bhubaneswar (Argul Campus)',
-    meetingArea: 'Brahmaputra Hall of Residence Parking',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-004',
-        url: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 384,
-    createdAt: '2026-10-26T09:00:00.000Z',
-  },
-  {
-    id: 'list-od-005',
-    sellerId: 'user-student-scb-007',
-    sellerName: 'Dr. Bikash Das',
-    sellerEmail: 'bikash.scb@gmail.com',
-    sellerPhone: '+919876543216',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Pure Cotton Lab Coat (Medium) + Stainless Steel Dissection Box',
-    description: 'Standard medical white apron for anatomy and pathology labs with SCB college crest. Dissection kit has all 14 instruments clean & sterilized.',
-    price: 400,
-    isNegotiable: false,
-    condition: 'LIKE_NEW',
-    categoryId: 'cat-medical',
-    categoryName: 'Medical & Lab Gear',
-    stateCode: 'OD',
-    district: 'Cuttack',
-    city: 'Cuttack',
-    institutionId: 'inst-scb',
-    institutionName: 'SCB Medical College & Hospital',
-    meetingArea: 'UG Boys Hostel Common Room',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-005',
-        url: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 194,
-    createdAt: '2026-10-26T14:20:00.000Z',
-  },
-  {
-    id: 'list-od-006',
-    sellerId: 'user-student-kiit-008',
-    sellerName: 'Rohan Patra',
-    sellerEmail: 'rohan.patra@kiit.ac.in',
-    sellerPhone: '+919876543212',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'ASUS TUF Gaming F15 (16GB RAM, RTX 3050, 512GB NVMe SSD)',
-    description: 'Intel i5 11th Gen, 144Hz IPS display, RGB keyboard. Excellent performance for machine learning projects, CAD modeling, and gaming. Comes with original 180W brick.',
-    price: 38500,
-    isNegotiable: true,
-    condition: 'LIKE_NEW',
-    categoryId: 'cat-electronics',
-    categoryName: 'Laptops & Gadgets',
-    stateCode: 'OD',
-    district: 'Khordha',
-    city: 'Bhubaneswar',
-    institutionId: 'inst-kiit',
-    institutionName: 'KIIT University',
-    meetingArea: 'Campus 3 Computer Science Block Lobby',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-006',
-        url: 'https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 412,
-    createdAt: '2026-10-25T16:00:00.000Z',
-  },
-  {
-    id: 'list-od-007',
-    sellerId: 'user-student-iter-009',
-    sellerName: 'Subhashree Sahu',
-    sellerEmail: 'subhashree.iter@soa.ac.in',
-    sellerPhone: '+919876543217',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Bajaj Arctic Personal Room Air Cooler (24L, Honeycomb Pads, 3-Speed)',
-    description: 'Essential for hostel room summers in Bhubaneswar! Ice chamber, powerful air throw, low electricity consumption, runs smoothly on hostel inverter backup.',
-    price: 2400,
-    isNegotiable: true,
-    condition: 'GOOD',
-    categoryId: 'cat-hostel',
-    categoryName: 'Hostel & Living',
-    stateCode: 'OD',
-    district: 'Khordha',
-    city: 'Bhubaneswar',
-    institutionId: 'inst-iter',
-    institutionName: 'ITER, Siksha O Anusandhan (SOA)',
-    meetingArea: 'ITER Campus 1 Boys Hostel Main Gate',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-007',
-        url: 'https://images.unsplash.com/photo-1585338107529-13afc5f02586?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 289,
-    createdAt: '2026-10-25T14:10:00.000Z',
-  },
-  {
-    id: 'list-od-008',
-    sellerId: 'user-student-vssut-010',
-    sellerName: 'Sourav Mohapatra',
-    sellerEmail: 'sourav.vssut@gmail.com',
-    sellerPhone: '+919876543214',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Havells Aqua Plus 1.5-Litre Stainless Steel Electric Kettle',
-    description: 'Fast boiling in under 3 minutes. Perfect for late-night Maggi, coffee, and green tea in hostel. 304 food-grade stainless steel interior with auto cut-off.',
-    price: 650,
-    isNegotiable: false,
-    condition: 'LIKE_NEW',
-    categoryId: 'cat-hostel',
-    categoryName: 'Hostel & Living',
-    stateCode: 'OD',
-    district: 'Sambalpur',
-    city: 'Burla',
-    institutionId: 'inst-vssut',
-    institutionName: 'VSSUT Burla',
-    meetingArea: 'Marichi Hall of Residence Reception',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-008',
-        url: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 178,
-    createdAt: '2026-10-25T11:45:00.000Z',
-  },
-  {
-    id: 'list-od-009',
-    sellerId: 'user-student-scb-011',
-    sellerName: 'Dr. Bikash Das',
-    sellerEmail: 'bikash.scb@gmail.com',
-    sellerPhone: '+919876543216',
-    sellerVerificationStatus: 'VERIFIED',
-    title: '3M Littmann Classic III Stethoscope (Matte Black Edition)',
-    description: 'High acoustic sensitivity for clinical examinations. Dual tunable diaphragms for adult and pediatric sides. 100% genuine with original box and spare ear tips.',
-    price: 4200,
-    isNegotiable: true,
-    condition: 'LIKE_NEW',
-    categoryId: 'cat-medical',
-    categoryName: 'Medical & Lab Gear',
-    stateCode: 'OD',
-    district: 'Cuttack',
-    city: 'Cuttack',
-    institutionId: 'inst-scb',
-    institutionName: 'SCB Medical College & Hospital',
-    meetingArea: 'SCB Academic Block / Clinical OPD entrance',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-009',
-        url: 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 320,
-    createdAt: '2026-10-24T18:00:00.000Z',
-  },
-  {
-    id: 'list-od-010',
-    sellerId: 'user-student-outr-012',
-    sellerName: 'Priya Nayak',
-    sellerEmail: 'priya.outr@ac.in',
-    sellerPhone: '+919876543213',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Firefox Target 29T Multi-Speed Mountain Bike (All-Terrain Disc Brakes)',
-    description: 'Rugged alloy frame mountain bicycle with 21 Shimano gears, dual mechanical disc brakes, zoom front fork suspension. Flawless condition, ready to ride.',
-    price: 5800,
-    isNegotiable: true,
-    condition: 'GOOD',
-    categoryId: 'cat-vehicles',
-    categoryName: 'Bicycles & Cycles',
-    stateCode: 'OD',
-    district: 'Khordha',
-    city: 'Bhubaneswar',
-    institutionId: 'inst-outr',
-    institutionName: 'OUTR (Formerly CET) Bhubaneswar',
-    meetingArea: 'OUTR Main Sports Ground Pavilion',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-010',
-        url: 'https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 275,
-    createdAt: '2026-10-24T15:30:00.000Z',
-  },
-  {
-    id: 'list-od-011',
-    sellerId: 'user-student-iitbbs-013',
-    sellerName: 'Ananya Senapati',
-    sellerEmail: 'ananya.iitbbs@ac.in',
-    sellerPhone: '+919876543215',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'BenQ 24-inch Eye-Care IPS Coding & Study Monitor (1080p, HDMI/VGA)',
-    description: 'Flicker-free and Low Blue Light technology for long coding sessions and research paper reading. Includes HDMI cable and heavy-duty desk stand.',
-    price: 5500,
-    isNegotiable: true,
-    condition: 'LIKE_NEW',
-    categoryId: 'cat-electronics',
-    categoryName: 'Laptops & Gadgets',
-    stateCode: 'OD',
-    district: 'Khordha',
-    city: 'Jatni / Bhubaneswar',
-    institutionId: 'inst-iitbbs',
-    institutionName: 'IIT Bhubaneswar (Argul Campus)',
-    meetingArea: 'Mahanadi Hall of Residence Common Room',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-011',
-        url: 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 360,
-    createdAt: '2026-10-24T13:20:00.000Z',
-  },
-  {
-    id: 'list-od-012',
-    sellerId: 'user-student-kiit-014',
-    sellerName: 'Rohan Patra',
-    sellerEmail: 'rohan.patra@kiit.ac.in',
-    sellerPhone: '+919876543212',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Green Soul Ergonomic High-Back Study & Desk Mesh Chair',
-    description: 'Breathable Korean mesh backrest, adjustable lumbar support, hydraulic height lift, and 360-degree castor wheels. Very comfortable for 8+ hour study sessions.',
-    price: 2800,
-    isNegotiable: true,
-    condition: 'GOOD',
-    categoryId: 'cat-furniture',
-    categoryName: 'Study Furniture',
-    stateCode: 'OD',
-    district: 'Khordha',
-    city: 'Bhubaneswar',
-    institutionId: 'inst-kiit',
-    institutionName: 'KIIT University',
-    meetingArea: 'KP-7 International Boys Hostel Gate',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-012',
-        url: 'https://images.unsplash.com/photo-1580481077190-736135889c88?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 198,
-    createdAt: '2026-10-23T19:00:00.000Z',
-  },
-  {
-    id: 'list-od-013',
-    sellerId: 'user-student-iter-015',
-    sellerName: 'Subhashree Sahu',
-    sellerEmail: 'subhashree.iter@soa.ac.in',
-    sellerPhone: '+919876543217',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'boAt Rockerz 550 Over-Ear Wireless Headphones (Active Bass, 20H Battery)',
-    description: '50mm dynamic drivers with super extra bass, soft plush ear cushions for noise isolation. Can be used wired (AUX) or wireless via Bluetooth 5.0.',
-    price: 1100,
-    isNegotiable: true,
-    condition: 'LIKE_NEW',
-    categoryId: 'cat-gadgets',
-    categoryName: 'Audio & Peripherals',
-    stateCode: 'OD',
-    district: 'Khordha',
-    city: 'Bhubaneswar',
-    institutionId: 'inst-iter',
-    institutionName: 'ITER, Siksha O Anusandhan (SOA)',
-    meetingArea: 'ITER Student Activity Center (SAC)',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-013',
-        url: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 220,
-    createdAt: '2026-10-23T16:40:00.000Z',
-  },
-  {
-    id: 'list-od-014',
-    sellerId: 'user-student-nitr-016',
-    sellerName: 'Amitesh Mishra',
-    sellerEmail: 'amitesh.nitr@nitrkl.ac.in',
-    sellerPhone: '+919876543218',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Data Structures and Algorithms Made Easy — Narasimha Karumanchi',
-    description: 'Must-have book for campus placements, coding rounds, and GATE CSE. Covers arrays, trees, dynamic programming, and system design basics with zero markings.',
-    price: 380,
-    isNegotiable: false,
-    condition: 'GOOD',
-    categoryId: 'cat-books',
-    categoryName: 'Books & Notes',
-    stateCode: 'OD',
-    district: 'Sundargarh',
-    city: 'Rourkela',
-    institutionId: 'inst-nitr',
-    institutionName: 'NIT Rourkela',
-    meetingArea: 'Biju Patnaik Central Library Porch',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-014',
-        url: 'https://images.unsplash.com/photo-1532012164546-f432f2e3777a?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 310,
-    createdAt: '2026-10-23T11:00:00.000Z',
-  },
-  {
-    id: 'list-od-015',
-    sellerId: 'user-student-outr-017',
-    sellerName: 'Priya Nayak',
-    sellerEmail: 'priya.outr@ac.in',
-    sellerPhone: '+919876543213',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Wipro Smart LED Desk Study Lamp (Touch Dimming, 3 Color Temperatures)',
-    description: 'Rechargeable study lamp with 3 brightness modes (Warm, Day, Cool White). Flexible 360-degree goose neck with pen/phone holder base. Cable included.',
-    price: 450,
-    isNegotiable: false,
-    condition: 'NEW',
-    categoryId: 'cat-hostel',
-    categoryName: 'Hostel & Living',
-    stateCode: 'OD',
-    district: 'Khordha',
-    city: 'Bhubaneswar',
-    institutionId: 'inst-outr',
-    institutionName: 'OUTR (Formerly CET) Bhubaneswar',
-    meetingArea: 'Kalinga Boys Hostel Gate',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-015',
-        url: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 145,
-    createdAt: '2026-10-22T17:15:00.000Z',
-  },
-  {
-    id: 'list-od-016',
-    sellerId: 'user-student-vssut-018',
-    sellerName: 'Sourav Mohapatra',
-    sellerEmail: 'sourav.vssut@gmail.com',
-    sellerPhone: '+919876543214',
-    sellerVerificationStatus: 'VERIFIED',
-    title: 'Comprehensive Chemistry for Engineers + Semester Lab Practical Journal',
-    description: 'BPUT/VSSUT 1st year syllabus covered. Includes thermodynamics, polymers, fuels, water treatment, and filled lab experiments with verified faculty signatures.',
-    price: 320,
-    isNegotiable: true,
-    condition: 'LIKE_NEW',
-    categoryId: 'cat-books',
-    categoryName: 'Books & Notes',
-    stateCode: 'OD',
-    district: 'Sambalpur',
-    city: 'Burla',
-    institutionId: 'inst-vssut',
-    institutionName: 'VSSUT Burla',
-    meetingArea: 'VSSUT Main Gate Post Office',
-    status: 'ACTIVE',
-    images: [
-      {
-        id: 'img-016',
-        url: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=80',
-        isPrimary: true,
-        order: 1,
-      },
-    ],
-    viewCount: 160,
-    createdAt: '2026-10-22T14:30:00.000Z',
-  },
-];
-
-export function filterFallbackListings(
-  listings: Listing[],
-  params: Record<string, string | number | undefined> = {}
-): Listing[] {
-  let result = [...listings];
-
-  // Search keyword (matches title, description, categoryName, or institutionName)
-  if (params.search) {
-    const q = String(params.search).toLowerCase().trim();
-    result = result.filter(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.categoryName.toLowerCase().includes(q) ||
-        (item.institutionName && item.institutionName.toLowerCase().includes(q))
-    );
-  }
-
-  // Category
-  if (params.categoryId) {
-    const cat = String(params.categoryId).toLowerCase().trim();
-    result = result.filter(
-      (item) =>
-        item.categoryId.toLowerCase() === cat ||
-        item.categoryName.toLowerCase().includes(cat)
-    );
-  }
-
-  // District
-  if (params.district) {
-    const dist = String(params.district).toLowerCase().trim();
-    result = result.filter((item) => item.district.toLowerCase() === dist);
-  }
-
-  // Institution
-  if (params.institutionId) {
-    const inst = String(params.institutionId).toLowerCase().trim();
-    result = result.filter(
-      (item) =>
-        item.institutionId?.toLowerCase() === inst ||
-        item.institutionName?.toLowerCase().includes(inst)
-    );
-  }
-
-  // Condition
-  if (params.condition) {
-    result = result.filter((item) => item.condition === params.condition);
-  }
-
-  // Min price
-  if (params.minPrice !== undefined && params.minPrice !== '') {
-    const min = Number(params.minPrice);
-    if (!isNaN(min)) {
-      result = result.filter((item) => item.price >= min);
-    }
-  }
-
-  // Max price
-  if (params.maxPrice !== undefined && params.maxPrice !== '') {
-    const max = Number(params.maxPrice);
-    if (!isNaN(max)) {
-      result = result.filter((item) => item.price <= max);
-    }
-  }
-
-  // Sort
-  if (params.sortBy === 'price_asc') {
-    result.sort((a, b) => a.price - b.price);
-  } else if (params.sortBy === 'price_desc') {
-    result.sort((a, b) => b.price - a.price);
-  } else {
-    // Newest first
-    result.sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-  }
-
-  return result;
-}
-
 export interface Conversation {
   id: string;
   listingId: string;
@@ -1078,8 +527,10 @@ export interface Conversation {
   listingImage?: string;
   buyerId: string;
   buyerName: string;
+  buyerPhone?: string;
   sellerId: string;
   sellerName: string;
+  sellerPhone?: string;
   lastMessageSnippet?: string;
   lastMessageTimestamp?: string;
   unreadCount: number;
@@ -1270,97 +721,47 @@ export const api = {
       });
       const qs = query.toString() ? `?${query.toString()}` : '';
       const res: any = await apiFetch(`/odisha/listings${qs}`);
-      if (Array.isArray(res?.data) && res.data.length > 0) {
-        return res.data;
-      }
-    } catch {
-      // Backend offline or error -> fallback to rich demo catalog
+      return Array.isArray(res?.data) ? res.data : [];
+    } catch (err) {
+      console.error('Failed to load listings from backend:', err);
+      return [];
     }
-    return filterFallbackListings(FALLBACK_LISTINGS, params);
   },
 
-  async getListingById(id: string): Promise<Listing & { sellerOtherListings: Listing[] }> {
+  async getListingById(id: string): Promise<(Listing & { sellerOtherListings: Listing[] }) | null> {
     try {
       const res: any = await apiFetch(`/odisha/listings/${id}`);
-      if (res?.data) return res.data;
+      return res?.data || null;
     } catch {
-      // fallback
+      return null;
     }
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = JSON.parse(localStorage.getItem('stwapy_custom_listings') || '[]');
-        const foundStored = stored.find((l: any) => l.id === id);
-        if (foundStored) {
-          return { ...foundStored, sellerOtherListings: [] };
-        }
-      } catch {}
-    }
-    const found = FALLBACK_LISTINGS.find((l) => l.id === id) || FALLBACK_LISTINGS[0];
-    const sellerOtherListings = FALLBACK_LISTINGS.filter(
-      (l) => l.sellerId === found.sellerId && l.id !== found.id
-    );
-    return { ...found, sellerOtherListings };
   },
 
-  async createListing(listingData: any): Promise<Listing> {
-    try {
-      const res: any = await apiFetch('/odisha/listings', {
-        method: 'POST',
-        body: JSON.stringify(listingData),
-      });
-      if (res?.data) {
-        FALLBACK_LISTINGS.unshift(res.data);
-        return res.data;
-      }
-    } catch (err) {
-      console.warn('Backend API unavailable, saving listing to campus store', err);
+  async createListing(listingData: any): Promise<Listing & { receipt?: any }> {
+    const res: any = await apiFetch('/odisha/listings', {
+      method: 'POST',
+      body: JSON.stringify(listingData),
+    });
+    if (!res?.data) {
+      throw new Error(res?.message || 'Failed to publish listing');
     }
+    return Object.assign(res.data, { receipt: res.receipt });
+  },
 
-    const newId = 'list-user-' + Date.now();
-    const newListing: any = {
-      id: newId,
-      sellerId: 'user-student-current',
-      sellerName: 'Verified Student Seller',
-      sellerEmail: 'student@stwapy.campus',
-      sellerPhone: '+91 98765 43210',
-      sellerVerificationStatus: 'VERIFIED',
-      title: listingData.title,
-      description: listingData.description,
-      price: Number(listingData.price) || 0,
-      isNegotiable: !!listingData.isNegotiable,
-      condition: listingData.condition || 'GOOD',
-      categoryId: listingData.categoryId,
-      categoryName: listingData.categoryName || 'Campus Item',
-      stateCode: 'OD',
-      district: listingData.district || 'Khordha',
-      city: listingData.city || 'Bhubaneswar',
-      institutionId: listingData.institutionId,
-      institutionName: listingData.institutionName || 'Campus Hub',
-      meetingArea: listingData.meetingArea || 'College Campus',
-      status: 'ACTIVE',
-      images: Array.isArray(listingData.images)
-        ? listingData.images.map((img: any, i: number) => ({
-            id: `img-${Date.now()}-${i}`,
-            url: typeof img === 'string' ? img : img.url,
-            isPrimary: i === 0,
-            order: i + 1,
-          }))
-        : [],
-      viewCount: 1,
-      createdAt: new Date().toISOString(),
-      platformFeePaid: true,
-      platformFeeAmount: listingData.platformFeeAmount || Math.round((Number(listingData.price) || 0) * 0.05),
-    };
+  async boostListing(
+    listingId: string,
+    payload: { planId: string; paymentMethod?: string; nonRefundableAccepted: boolean }
+  ): Promise<{ listing: Listing; transaction: any }> {
+    const res: any = await apiFetch(`/odisha/listings/${listingId}/boost`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return { listing: res.data, transaction: res.transaction };
+  },
 
-    FALLBACK_LISTINGS.unshift(newListing);
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = JSON.parse(localStorage.getItem('stwapy_custom_listings') || '[]');
-        stored.unshift(newListing);
-        localStorage.setItem('stwapy_custom_listings', JSON.stringify(stored));
-      } catch {}
-    }
-    return newListing;
+  async getBusinessConfig(): Promise<BusinessConfig> {
+    const res: any = await apiFetch('/odisha/business/config');
+    return res.data;
   },
 
   async updateListing(id: string, updates: any): Promise<Listing> {
@@ -1386,9 +787,11 @@ export const api = {
   async getMyListings(): Promise<Listing[]> {
     try {
       const res: any = await apiFetch('/odisha/my-listings');
-      if (Array.isArray(res?.data)) return res.data;
-    } catch {}
-    return FALLBACK_LISTINGS.slice(0, 2);
+      return Array.isArray(res?.data) ? res.data : [];
+    } catch (err) {
+      console.error('Failed to load my listings:', err);
+      return [];
+    }
   },
 
   // Categories & Metadata
@@ -1448,7 +851,7 @@ export const api = {
     return res.data;
   },
 
-  async sendMessage(data: { conversationId?: string; listingId?: string; content: string }) {
+  async sendMessage(data: { conversationId?: string; listingId?: string; content: string; buyerPhone?: string }) {
     const res: any = await apiFetch('/odisha/conversations/messages', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -1484,78 +887,31 @@ export const api = {
     });
   },
 
-  // Campus Shopping & Orders
-  async createOrder(orderData: {
-    items: OrderItem[];
-    totalAmount: number;
-    paymentMethod: string;
-    pickupPoint: string;
-    institutionName?: string;
-    notes?: string;
-    buyerPhone?: string;
-    deliveryType?: 'PICKUP' | 'STANDARD_DELIVERY' | 'SUPERFAST_DELIVERY' | string;
-    deliveryFee?: number;
-    platformFee?: number;
-    partialAdvanceAmount?: number;
-    remainingCashAmount?: number;
-    estimatedDelivery?: string;
-    deliveryAddress?: {
-      recipientName?: string;
-      streetAddress?: string;
-      city?: string;
-      stateCode?: string;
-      pincode?: string;
-      hostelOrRoom?: string;
-    };
-  }): Promise<Order> {
-    try {
-      const res: any = await apiFetch('/odisha/orders', {
-        method: 'POST',
-        body: JSON.stringify(orderData),
-      });
-      if (res?.data) return res.data;
-    } catch {
-      // Backend offline or mock mode -> return realistic generated order
-    }
-
-    const orderNumber = `STW-OD-${Math.floor(100000 + Math.random() * 900000)}`;
-    const mockOrder: Order = {
-      id: `ord-${Date.now()}`,
-      orderNumber,
-      buyerId: 'user-current',
-      buyerName: orderData.deliveryAddress?.recipientName || 'Stwapy Student',
-      buyerEmail: 'stwapysupport@gmail.com',
-      buyerPhone: orderData.buyerPhone || '+91 98765 43210',
-      totalAmount: orderData.totalAmount,
-      paymentMethod: orderData.paymentMethod,
-      paymentStatus: orderData.paymentMethod === 'CASH_ON_DELIVERY_PARTIAL_ADVANCE' ? 'PARTIALLY_PAID_ADVANCE' : 'PAID',
-      orderStatus: 'CONFIRMED',
-      pickupPoint: orderData.pickupPoint,
-      institutionName: orderData.institutionName || 'Campus Hub',
-      deliveryType: orderData.deliveryType || 'PICKUP',
-      deliveryFee: orderData.deliveryFee || 0,
-      platformFee: orderData.platformFee || 0,
-      partialAdvanceAmount: orderData.partialAdvanceAmount || 0,
-      remainingCashAmount: orderData.remainingCashAmount || 0,
-      estimatedDelivery: orderData.estimatedDelivery || '',
-      deliveryAddress: orderData.deliveryAddress,
-      deliveryOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
-      notes: orderData.notes,
-      items: orderData.items,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    return mockOrder;
+  // Orders (retained only for historical record lookup)
+  async createOrder(orderData: any): Promise<Order> {
+    const res: any = await apiFetch('/odisha/orders', {
+      method: 'POST',
+      body: JSON.stringify(orderData),
+    });
+    return res.data;
   },
 
   async getMyOrders(): Promise<Order[]> {
-    const res: any = await apiFetch('/odisha/orders/my-orders');
-    return res.data;
+    try {
+      const res: any = await apiFetch('/odisha/orders/my-orders');
+      return Array.isArray(res?.data) ? res.data : [];
+    } catch {
+      return [];
+    }
   },
 
   async getReceivedOrders(): Promise<Order[]> {
-    const res: any = await apiFetch('/odisha/orders/received-orders');
-    return res.data;
+    try {
+      const res: any = await apiFetch('/odisha/orders/received-orders');
+      return Array.isArray(res?.data) ? res.data : [];
+    } catch {
+      return [];
+    }
   },
 
   async updateOrderStatus(orderId: string, status: string): Promise<Order> {
@@ -1672,44 +1028,14 @@ export const api = {
 };
 
 /**
- * Strict Campus Negotiation Content Validator:
- * Prohibits sharing of Instagram handles, social media IDs, email addresses, phone numbers, or external contact details.
- * Discussions are strictly restricted to price negotiation.
+ * Direct Campus Chat Validator:
+ * Allows buyers and sellers to discuss price, campus meetup spots, and share direct phone numbers.
  */
 export function validateNegotiationMessage(content: string): { isValid: boolean; error?: string } {
   if (!content) return { isValid: true };
-  const lower = content.toLowerCase();
-
-  // Check email addresses & email keywords
-  const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-  const emailKeywords = /\b(gmail|yahoo|outlook|hotmail|email|mail me|e-mail)\b/i;
-  if (emailRegex.test(content) || emailKeywords.test(lower)) {
-    return {
-      isValid: false,
-      error: 'Sharing email addresses is strictly prohibited. Keep discussions to price negotiation only.',
-    };
+  if (content.length > 2000) {
+    return { isValid: false, error: 'Message cannot exceed 2000 characters.' };
   }
-
-  // Check Instagram, Snapchat, Telegram, social media handles
-  const socialRegex = /(?:instagram|insta(?:\s*id|\s*handle|\b)|ig(?:\s*:|\s+id|\s+handle|\b)|snapchat|snap\s*id|telegram|t\.me)/i;
-  const handleRegex = /@[a-zA-Z0-9._]{3,}/;
-  if (socialRegex.test(content) || handleRegex.test(content)) {
-    return {
-      isValid: false,
-      error: 'Sharing Instagram, Snapchat, Telegram, or social media IDs is strictly prohibited. Keep discussions to price negotiation only.',
-    };
-  }
-
-  // Check Phone numbers and WhatsApp
-  const phoneRegex = /(?:\+?91[\s-]?)?[6-9]\d{9}|\b\d{5}[\s-]?\d{5}\b|\b\d{10}\b/;
-  const contactKeywords = /\b(whatsapp|wa\.me|call me|phone number|mobile number|contact number|ph\s*no|contact me)\b/i;
-  if (phoneRegex.test(content) || contactKeywords.test(lower)) {
-    return {
-      isValid: false,
-      error: 'Sharing phone numbers or WhatsApp contacts is strictly prohibited. Keep discussions to price negotiation only.',
-    };
-  }
-
   return { isValid: true };
 }
 

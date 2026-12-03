@@ -29,7 +29,7 @@ const HERO_SLIDES: HeroSlide[] = [
     secondaryCtaText: 'Sell a Device',
     secondaryCtaLink: '/post',
     imageUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1600&q=80',
-    imageAlt: 'Laptops and electronics',
+    imageAlt: 'Pre-owned student laptops, tablets, and campus electronics on Stwapy',
   },
   {
     id: 'academic-books',
@@ -41,7 +41,7 @@ const HERO_SLIDES: HeroSlide[] = [
     secondaryCtaText: 'List Old Books',
     secondaryCtaLink: '/post',
     imageUrl: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1600&q=80',
-    imageAlt: 'College textbooks and study materials',
+    imageAlt: 'Second-hand engineering textbooks, handwritten notes, and semester study materials',
   },
   {
     id: 'campus-cycles',
@@ -53,7 +53,7 @@ const HERO_SLIDES: HeroSlide[] = [
     secondaryCtaText: 'Sell Your Bike',
     secondaryCtaLink: '/post',
     imageUrl: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1600&q=80',
-    imageAlt: 'Bicycles on campus',
+    imageAlt: 'Pre-owned geared and commuter bicycles for college campus travel',
   },
   {
     id: 'hostel-living',
@@ -65,7 +65,7 @@ const HERO_SLIDES: HeroSlide[] = [
     secondaryCtaText: 'Post Room Items',
     secondaryCtaLink: '/post',
     imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1600&q=80',
-    imageAlt: 'Hostel furniture and room essentials',
+    imageAlt: 'Second-hand hostel furniture, study chairs, and dorm room essentials',
   },
 ];
 
@@ -172,9 +172,15 @@ export default function HeroSlider() {
                   {slide.tag}
                 </span>
 
-                <h1 className="text-lg sm:text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
-                  {slide.title}
-                </h1>
+                {idx === 0 ? (
+                  <h1 className="text-lg sm:text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
+                    {slide.title}
+                  </h1>
+                ) : (
+                  <h2 className="text-lg sm:text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
+                    {slide.title}
+                  </h2>
+                )}
 
                 <p className="text-[11px] sm:text-sm md:text-base text-slate-200/90 max-w-xl font-normal leading-relaxed line-clamp-2 sm:line-clamp-none">
                   {slide.subtitle}

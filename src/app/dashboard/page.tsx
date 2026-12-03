@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { api, Listing, Conversation, Message, Order, validateNegotiationMessage } from '@/lib/api';
+import { api, Listing, Conversation, Message, BoostPlan, validateNegotiationMessage } from '@/lib/api';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import ProductCard from '@/components/marketplace/ProductCard';
 import {
@@ -19,21 +19,17 @@ import {
   XCircle,
   AlertCircle,
   Send,
-  Eye,
   Trash2,
   ExternalLink,
   Upload,
-  ShoppingBag,
-  Truck,
-  PackageCheck,
-  MapPin,
-  IndianRupee,
-  ChevronRight,
   Camera,
   Image as ImageIcon,
   RefreshCw,
   Home,
-  ShieldAlert,
+  Zap,
+  Sparkles,
+  Phone,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -55,11 +51,14 @@ function DashboardContent() {
   const [chatValidationError, setChatValidationError] = useState<string>('');
   const [sendingMsg, setSendingMsg] = useState<boolean>(false);
 
-  // Orders states
-  const [myOrders, setMyOrders] = useState<Order[]>([]);
-  const [receivedOrders, setReceivedOrders] = useState<Order[]>([]);
-  const [orderSubTab, setOrderSubTab] = useState<'bought' | 'sold'>('bought');
-  const [ordersLoading, setOrdersLoading] = useState<boolean>(false);
+  // Sponsored Boost Modal state (24hr ₹9, 3d ₹19, 5d ₹39 — Non-Refundable)
+  const [boostPlans, setBoostPlans] = useState<BoostPlan[]>([]);
+  const [boostTargetListing, setBoostTargetListing] = useState<Listing | null>(null);
+  const [selectedBoostPlanId, setSelectedBoostPlanId] = useState<string>('boost_24h');
+  const [boostPaymentMethod, setBoostPaymentMethod] = useState<'UPI' | 'CARD'>('UPI');
+  const [boostNonRefundableAccepted, setBoostNonRefundableAccepted] = useState<boolean>(false);
+  const [boosting, setBoosting] = useState<boolean>(false);
+  const [boostSuccessTxn, setBoostSuccessTxn] = useState<any | null>(null);
 
   // Verification state
   const [verifStatus, setVerifStatus] = useState<string>('UNVERIFIED');
@@ -102,15 +101,6 @@ function DashboardContent() {
           setSelectedConvId(convs[0].id);
         }
       }).catch(console.error);
-    } else if (activeTab === 'orders') {
-      setOrdersLoading(true);
-      Promise.all([
-        api.getMyOrders().catch(() => []),
-        api.getReceivedOrders().catch(() => []),
-      ]).then(([bought, sold]) => {
-        setMyOrders(bought);
-        setReceivedOrders(sold);
-      }).finally(() => setOrdersLoading(false));
     } else if (activeTab === 'verification') {
       api.getVerificationStatus().then((res) => {
         setVerifStatus(res.verificationStatus);
@@ -119,16 +109,6 @@ function DashboardContent() {
       }).catch(console.error);
     }
   }, [user, activeTab, selectedConvId]);
-
-  const handleUpdateOrderStatus = async (orderId: string, newStatus: string) => {
-    try {
-      const updated = await api.updateOrderStatus(orderId, newStatus);
-      setReceivedOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
-      setMyOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
-    } catch (err: any) {
-      alert(err?.message || 'Failed to update order status');
-    }
-  };
 
   // Load messages when conversation selected
   useEffect(() => {
@@ -203,8 +183,35 @@ function DashboardContent() {
     }
   };
 
-  const useSampleStudentId = () => {
-    setIdCardUrl('https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=700&q=80');
+  useEffect(() => {
+    api.getBusinessConfig().then((cfg) => {
+      if (cfg?.boostPlans) setBoostPlans(cfg.boostPlans);
+    }).catch(() => {});
+  }, []);
+
+  const openBoostModal = (listing: Listing) => {
+    setBoostTargetListing(listing);
+    setSelectedBoostPlanId(boostPlans[0]?.id || 'boost_24h');
+    setBoostNonRefundableAccepted(false);
+    setBoostSuccessTxn(null);
+  };
+
+  const handleActivateBoost = async () => {
+    if (!boostTargetListing || !boostNonRefundableAccepted) return;
+    try {
+      setBoosting(true);
+      const res = await api.boostListing(boostTargetListing.id, {
+        planId: selectedBoostPlanId,
+        paymentMethod: boostPaymentMethod,
+        nonRefundableAccepted: true,
+      });
+      setMyListings((prev) => prev.map((l) => (l.id === res.listing.id ? res.listing : l)));
+      setBoostSuccessTxn(res.transaction);
+    } catch (err: any) {
+      alert(err?.message || 'Failed to activate Sponsored Boost');
+    } finally {
+      setBoosting(false);
+    }
   };
 
   const handleSubmitVerification = async (e: React.FormEvent) => {
@@ -332,10 +339,9 @@ function DashboardContent() {
       {/* Tabs Bar */}
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
         {[
-          { id: 'listings', label: 'My Listings', icon: Grid, count: myListings.length },
-          { id: 'orders', label: 'Campus Orders & Purchases', icon: ShoppingBag, count: myOrders.length + receivedOrders.length },
-          { id: 'messages', label: 'Messages', icon: MessageSquare, count: conversations.length },
-          { id: 'favorites', label: 'Favorites', icon: Heart, count: favorites.length },
+          { id: 'listings', label: 'My Listings & Boosts', icon: Grid, count: myListings.length },
+          { id: 'messages', label: 'Direct Chats', icon: MessageSquare, count: conversations.length },
+          { id: 'favorites', label: 'Wishlist', icon: Heart, count: favorites.length },
           { id: 'verification', label: 'Student Verification', icon: ShieldCheck },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -365,15 +371,20 @@ function DashboardContent() {
           className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#5423A5] bg-[#F1EAFE] hover:bg-[#ebdffe] transition-colors shrink-0 border border-[#5423A5]/20 ml-auto whitespace-nowrap cursor-pointer"
         >
           <Home className="w-3.5 h-3.5" />
-          <span>Browse Products to Buy →</span>
+          <span>Browse Marketplace →</span>
         </Link>
       </div>
 
-      {/* Tab 1: My Listings */}
+      {/* Tab 1: My Listings & Sponsored Boosts */}
       {activeTab === 'listings' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Manage Your Products ({myListings.length})</h2>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Manage Your Products ({myListings.length})</h2>
+              <p className="text-[11px] text-slate-500">
+                Boost any active product to Sponsored placement (24h ₹9 • 3 days ₹19 • 5 days ₹39 — non-refundable).
+              </p>
+            </div>
           </div>
 
           {myListings.length === 0 ? (
@@ -381,88 +392,122 @@ function DashboardContent() {
               <Grid className="w-10 h-10 text-slate-300 mx-auto" />
               <h3 className="text-sm font-bold text-slate-900">You have no active listings yet</h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Sell engineering textbooks, instruments, calculators, or bikes to other students in your college.
+                Sell engineering textbooks, instruments, calculators, or bikes directly to other students.
               </p>
               <Link
                 href="/post"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-indigo-600 text-white"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-[#5423A5] text-white"
               >
                 <PlusCircle className="w-3.5 h-3.5" /> Post Your First Item
               </Link>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {myListings.map((item) => (
-                <div key={item.id} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 flex flex-col justify-between shadow-xs">
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                        item.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' :
-                        item.status === 'SOLD' ? 'bg-slate-100 text-slate-700' :
-                        'bg-amber-50 text-amber-700'
-                      }`}>
-                        {item.status}
-                      </span>
-                      <span className="text-sm font-black text-slate-900">₹{item.price.toLocaleString('en-IN')}</span>
-                    </div>
+              {myListings.map((item) => {
+                const isBoosted = Boolean(
+                  item.isSponsored &&
+                  (!item.boostExpiresAt || new Date(item.boostExpiresAt).getTime() > Date.now())
+                );
+                return (
+                  <div
+                    key={item.id}
+                    className={`bg-white rounded-2xl border p-4 space-y-3 flex flex-col justify-between shadow-xs ${
+                      isBoosted ? 'border-[#FF7900]/60 ring-1 ring-[#FF7900]/20' : 'border-slate-200'
+                    }`}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                            item.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' :
+                            item.status === 'SOLD' ? 'bg-slate-100 text-slate-700' :
+                            'bg-amber-50 text-amber-700'
+                          }`}>
+                            {item.status}
+                          </span>
+                          {isBoosted && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded bg-gradient-to-r from-[#FF7900] to-[#F59E0B] text-white uppercase">
+                              <Sparkles className="w-2.5 h-2.5" /> Sponsored
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-sm font-black text-slate-900">₹{item.price.toLocaleString('en-IN')}</span>
+                      </div>
 
-                    <Link href={`/listing/${item.id}`} className="font-bold text-xs text-slate-900 hover:text-indigo-600 line-clamp-2 block">
-                      {item.title}
-                    </Link>
+                      <Link href={`/listing/${item.id}`} className="font-bold text-xs text-slate-900 hover:text-[#5423A5] line-clamp-2 block">
+                        {item.title}
+                      </Link>
 
-                    <p className="text-[11px] text-slate-400">
-                      {item.institutionName} • {item.viewCount} views
-                    </p>
-                  </div>
+                      <p className="text-[11px] text-slate-400">
+                        {item.institutionName} • {item.viewCount} views
+                      </p>
 
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-1">
-                      {item.status === 'ACTIVE' ? (
-                        <button
-                          onClick={() => handleStatusChange(item.id, 'SOLD')}
-                          className="text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg cursor-pointer"
-                        >
-                          Mark as Sold
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => handleStatusChange(item.id, 'ACTIVE')}
-                          className="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg cursor-pointer"
-                        >
-                          Reactivate
-                        </button>
+                      {isBoosted && item.boostExpiresAt && (
+                        <p className="text-[10px] font-semibold text-[#D96500] bg-[#FFF7ED] px-2.5 py-1 rounded-lg border border-[#FF7900]/20">
+                          Sponsored until {new Date(item.boostExpiresAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                        </p>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <Link href={`/listing/${item.id}`} className="text-slate-400 hover:text-indigo-600">
-                        <ExternalLink className="w-4 h-4" />
-                      </Link>
-                      <button
-                        onClick={() => handleDeleteListing(item.id)}
-                        className="text-slate-400 hover:text-rose-600 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-1.5">
+                        {item.status === 'ACTIVE' && (
+                          <button
+                            type="button"
+                            onClick={() => openBoostModal(item)}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-[#FF7900] hover:bg-[#D96500] px-2.5 py-1 rounded-lg cursor-pointer shadow-xs"
+                          >
+                            <Zap className="w-3 h-3" />
+                            <span>{isBoosted ? 'Extend Boost' : 'Boost'}</span>
+                          </button>
+                        )}
+                        {item.status === 'ACTIVE' ? (
+                          <button
+                            onClick={() => handleStatusChange(item.id, 'SOLD')}
+                            className="text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg cursor-pointer"
+                          >
+                            Mark Sold
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleStatusChange(item.id, 'ACTIVE')}
+                            className="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg cursor-pointer"
+                          >
+                            Reactivate
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Link href={`/listing/${item.id}`} className="text-slate-400 hover:text-[#5423A5]">
+                          <ExternalLink className="w-4 h-4" />
+                        </Link>
+                        <button
+                          onClick={() => handleDeleteListing(item.id)}
+                          className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
       )}
 
-      {/* Tab 2: Messages */}
+      {/* Tab 2: Direct Chats */}
       {activeTab === 'messages' && (
-        <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-xs grid grid-cols-1 md:grid-cols-3 min-h-[500px]">
+        <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-xs grid grid-cols-1 md:grid-cols-3 min-h-[520px]">
           {/* Threads list */}
           <div className="border-r border-slate-200 p-4 space-y-2">
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-              Buyer & Seller Chats ({conversations.length})
+              Direct Buyer &amp; Seller Chats ({conversations.length})
             </h3>
             {conversations.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-10">No message threads yet.</p>
+              <p className="text-xs text-slate-400 text-center py-10">No chat threads yet.</p>
             ) : (
               conversations.map((c) => {
                 const isSelected = selectedConvId === c.id;
@@ -495,309 +540,95 @@ function DashboardContent() {
           </div>
 
           {/* Active conversation messages */}
-          <div className="md:col-span-2 flex flex-col justify-between h-[500px] p-4">
-            {selectedConvId ? (
-              <>
-                <div className="flex-1 overflow-y-auto space-y-3 p-2">
-                  {messages.map((m) => {
-                    const isMe = m.senderId === user.id;
-                    return (
-                      <div key={m.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                        <span className="text-[10px] text-slate-400 mb-0.5">{m.senderName}</span>
-                        <div className={`p-3 rounded-2xl text-xs max-w-sm ${
-                          isMe ? 'bg-indigo-600 text-white rounded-br-xs' : 'bg-slate-100 text-slate-800 rounded-bl-xs'
-                        }`}>
-                          {m.content}
-                        </div>
+          <div className="md:col-span-2 flex flex-col justify-between h-[520px] p-4">
+            {selectedConvId ? (() => {
+              const activeConv = conversations.find((c) => c.id === selectedConvId);
+              const peerPhone = activeConv
+                ? activeConv.buyerId === user.id
+                  ? activeConv.sellerPhone
+                  : activeConv.buyerPhone
+                : undefined;
+              const peerName = activeConv
+                ? activeConv.buyerId === user.id
+                  ? activeConv.sellerName
+                  : activeConv.buyerName
+                : 'Peer';
+              return (
+                <>
+                  {/* Chat Header with Direct Phone Option */}
+                  {activeConv && (
+                    <div className="pb-3 mb-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900 truncate">{peerName}</p>
+                        <Link href={`/listing/${activeConv.listingId}`} className="text-[11px] text-[#5423A5] hover:underline truncate block">
+                          {activeConv.listingTitle} (₹{activeConv.listingPrice})
+                        </Link>
                       </div>
-                    );
-                  })}
-                </div>
-
-                <div className="pt-2 border-t border-slate-100 space-y-2">
-                  <div className="px-2.5 py-1.5 bg-amber-50 border border-amber-200/60 rounded-xl text-[10px] text-amber-800 flex items-center gap-1.5">
-                    <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>Price negotiation only. Sharing Instagram handles, phone numbers, or emails is prohibited.</span>
-                  </div>
-
-                  <form onSubmit={handleSendMessage} className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Type price offer or negotiation message..."
-                      value={newMsgContent}
-                      onChange={(e) => {
-                        setNewMsgContent(e.target.value);
-                        const v = validateNegotiationMessage(e.target.value);
-                        setChatValidationError(v.isValid ? '' : v.error || 'Prohibited contact sharing.');
-                      }}
-                      className="flex-1 text-xs p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                    />
-                    <button
-                      type="submit"
-                      disabled={sendingMsg || Boolean(chatValidationError)}
-                      className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
-                    >
-                      <Send className="w-4 h-4" />
-                    </button>
-                  </form>
-
-                  {chatValidationError && (
-                    <div className="p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-[11px] flex items-center gap-1.5">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
-                      <span>{chatValidationError}</span>
+                      {peerPhone && (
+                        <a
+                          href={`tel:${peerPhone}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF0E2] hover:bg-[#FF7900] text-[#D96500] hover:text-white text-xs font-bold border border-[#FF7900]/30 transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>Call {peerPhone}</span>
+                        </a>
+                      )}
                     </div>
                   )}
-                </div>
-              </>
-            ) : (
+
+                  <div className="flex-1 overflow-y-auto space-y-3 p-2">
+                    {messages.map((m) => {
+                      const isMe = m.senderId === user.id;
+                      return (
+                        <div key={m.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                          <span className="text-[10px] text-slate-400 mb-0.5">{m.senderName}</span>
+                          <div className={`p-3 rounded-2xl text-xs max-w-sm ${
+                            isMe ? 'bg-[#5423A5] text-white rounded-br-xs' : 'bg-slate-100 text-slate-800 rounded-bl-xs'
+                          }`}>
+                            {m.content}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <form onSubmit={handleSendMessage} className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Type message, share phone number, or coordinate campus meetup..."
+                        value={newMsgContent}
+                        onChange={(e) => {
+                          setNewMsgContent(e.target.value);
+                          const v = validateNegotiationMessage(e.target.value);
+                          setChatValidationError(v.isValid ? '' : v.error || 'Invalid message.');
+                        }}
+                        className="flex-1 text-xs p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5423A5]/20"
+                      />
+                      <button
+                        type="submit"
+                        disabled={sendingMsg || Boolean(chatValidationError)}
+                        className="px-4 py-2 bg-[#5423A5] text-white rounded-xl text-xs font-bold hover:bg-[#35105F] cursor-pointer disabled:opacity-50"
+                      >
+                        <Send className="w-4 h-4" />
+                      </button>
+                    </form>
+
+                    {chatValidationError && (
+                      <div className="p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-[11px] flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
+                        <span>{chatValidationError}</span>
+                      </div>
+                    )}
+                  </div>
+                </>
+              );
+            })() : (
               <div className="flex items-center justify-center h-full text-xs text-slate-400">
-                Select a conversation on the left to start messaging.
+                Select a conversation on the left to start chatting.
               </div>
             )}
           </div>
-        </div>
-      )}
-
-      {/* Tab: Campus Orders & Purchases */}
-      {activeTab === 'orders' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Campus Shopping Orders</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Manage your campus purchases, COD pickups, and incoming order requests.
-              </p>
-            </div>
-
-            {/* Sub Tabs */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setOrderSubTab('bought')}
-                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  orderSubTab === 'bought'
-                    ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                My Purchases ({myOrders.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setOrderSubTab('sold')}
-                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  orderSubTab === 'sold'
-                    ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Orders Received ({receivedOrders.length})
-              </button>
-            </div>
-          </div>
-
-          {ordersLoading ? (
-            <div className="py-12 text-center text-xs text-slate-400">Loading orders...</div>
-          ) : (orderSubTab === 'bought' ? myOrders : receivedOrders).length === 0 ? (
-            <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-12 text-center space-y-3">
-              <ShoppingBag className="w-12 h-12 text-slate-300 mx-auto" />
-              <h3 className="text-sm font-bold text-slate-900">
-                {orderSubTab === 'bought' ? 'No purchases yet' : 'No incoming orders yet'}
-              </h3>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                {orderSubTab === 'bought'
-                  ? 'Explore textbooks, lab gear, and tech from your college peers and order with campus handover.'
-                  : 'When fellow students buy items from your listings, their pickup requests will show up here.'}
-              </p>
-              {orderSubTab === 'bought' && (
-                <Link
-                  href="/"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
-                >
-                  Browse Campus Marketplace
-                </Link>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {(orderSubTab === 'bought' ? myOrders : receivedOrders).map((order) => {
-                const isSellerView = orderSubTab === 'sold';
-                const statusStyles: Record<string, { bg: string; text: string; label: string }> = {
-                  CONFIRMED: { bg: 'bg-indigo-50 border-indigo-200', text: 'text-indigo-700', label: 'Order Confirmed' },
-                  PROCESSING: { bg: 'bg-indigo-50 border-indigo-200', text: 'text-indigo-700', label: 'Processing' },
-                  READY_FOR_PICKUP: { bg: 'bg-amber-50 border-amber-200', text: 'text-amber-700', label: 'Ready for Campus Handover' },
-                  COMPLETED: { bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-700', label: 'Completed' },
-                  CANCELLED: { bg: 'bg-rose-50 border-rose-200', text: 'text-rose-700', label: 'Cancelled' },
-                };
-                const currentStatus = statusStyles[order.orderStatus] || {
-                  bg: 'bg-slate-50 border-slate-200',
-                  text: 'text-slate-700',
-                  label: order.orderStatus,
-                };
-
-                return (
-                  <div
-                    key={order.id}
-                    className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4 transition-all hover:border-slate-300"
-                  >
-                    {/* Order Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-black text-slate-900 tracking-wide">
-                            ORDER #{order.orderNumber}
-                          </span>
-                          <span
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${currentStatus.bg} ${currentStatus.text}`}
-                          >
-                            {currentStatus.label}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-slate-400 mt-0.5 block">
-                          Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
-                        {order.deliveryType && (
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                            order.deliveryType === 'PICKUP'
-                              ? 'bg-purple-50 text-[#5423A5] border-[#5423A5]/20'
-                              : order.deliveryType === 'SUPERFAST_DELIVERY'
-                              ? 'bg-amber-50 text-amber-700 border-amber-200'
-                              : 'bg-blue-50 text-blue-700 border-blue-200'
-                          }`}>
-                            {order.deliveryType === 'PICKUP' ? '🏢 Campus Pickup' : order.deliveryType === 'SUPERFAST_DELIVERY' ? '⚡ 24h Express Delivery' : '🚚 Standard Delivery (3-4 Days)'}
-                          </span>
-                        )}
-                        <span className="text-slate-500 font-medium">
-                          Payment: <strong className="text-slate-800">
-                            {order.paymentMethod === 'CASH_ON_DELIVERY_PARTIAL_ADVANCE'
-                              ? 'Cash on Delivery (20% Advance)'
-                              : order.paymentMethod === 'ONLINE_UPI_100_PERCENT' || order.paymentMethod === 'ONLINE_UPI' || order.paymentMethod === 'UPI_ON_PICKUP'
-                              ? 'UPI'
-                              : 'Online'}
-                          </strong>
-                        </span>
-                        <div className="text-base font-black text-slate-900 flex items-center">
-                          ₹{order.totalAmount.toLocaleString('en-IN')}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Partial COD Advance / Remaining Alert if applicable */}
-                    {order.paymentMethod === 'CASH_ON_DELIVERY_PARTIAL_ADVANCE' && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2 text-xs">
-                        <span className="text-emerald-700 font-bold">
-                          ✓ Advance Paid Online: ₹{order.partialAdvanceAmount?.toLocaleString('en-IN')}
-                        </span>
-                        <span className="text-amber-800 font-black">
-                          💵 Cash Due on Delivery: ₹{order.remainingCashAmount?.toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Order Details: Pickup Spot / Address & Notes */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50/70 p-3.5 rounded-2xl text-xs text-slate-600 border border-slate-100">
-                      <div className="flex items-start gap-2">
-                        <MapPin className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            {order.deliveryType === 'PICKUP' ? 'Campus Handover Point' : 'Delivery Address'}
-                          </span>
-                          <span className="font-semibold text-slate-800">{order.pickupPoint}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-2">
-                        <Truck className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            {isSellerView ? 'Buyer Contact & Notes' : 'Contact Phone & Timeline'}
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {order.buyerPhone} {order.notes ? `• "${order.notes}"` : ''}
-                            {order.estimatedDelivery ? ` [${order.estimatedDelivery}]` : ''}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Order Items */}
-                    <div className="space-y-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                        Purchased Items ({order.items.length})
-                      </span>
-                      <div className="divide-y divide-slate-100 border border-slate-100 rounded-2xl overflow-hidden">
-                        {order.items.map((item) => (
-                          <div key={item.id} className="p-3 bg-white flex items-center justify-between gap-3 text-xs">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <img
-                                src={item.imageUrl || 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=150&q=80'}
-                                alt={item.title}
-                                className="w-10 h-10 rounded-lg object-cover bg-slate-100 shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <Link
-                                  href={`/listing/${item.productId}`}
-                                  className="font-bold text-slate-800 hover:text-indigo-600 truncate block hover:underline"
-                                >
-                                  {item.title}
-                                </Link>
-                                <span className="text-[10px] text-slate-400">
-                                  Qty: {item.quantity} × ₹{item.price.toLocaleString('en-IN')}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="font-bold text-slate-900 shrink-0">
-                              ₹{(item.quantity * item.price).toLocaleString('en-IN')}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Order Actions */}
-                    {isSellerView && order.orderStatus !== 'COMPLETED' && order.orderStatus !== 'CANCELLED' && (
-                      <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
-                        {order.orderStatus === 'CONFIRMED' && (
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateOrderStatus(order.id, 'READY_FOR_PICKUP')}
-                            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-xs cursor-pointer transition-colors"
-                          >
-                            Mark Ready for Pickup
-                          </button>
-                        )}
-                        {order.orderStatus === 'READY_FOR_PICKUP' && (
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateOrderStatus(order.id, 'COMPLETED')}
-                            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer transition-colors"
-                          >
-                            Mark Handover Completed
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateOrderStatus(order.id, 'CANCELLED')}
-                          className="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 cursor-pointer transition-colors"
-                        >
-                          Cancel Order
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </div>
       )}
 
@@ -1109,13 +940,6 @@ function DashboardContent() {
                         <span>Browse ID Photo from Computer</span>
                         <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
                       </label>
-                      <button
-                        type="button"
-                        onClick={useSampleStudentId}
-                        className="px-3 py-2 bg-white hover:bg-slate-100 text-[#FF7900] border border-[#FF7900]/30 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                      >
-                        Use Sample Student ID (Demo)
-                      </button>
                     </div>
                     <p className="text-[10px] text-slate-400">PNG, JPG or WebP (Max 5MB)</p>
                   </div>
@@ -1153,6 +977,135 @@ function DashboardContent() {
               </div>
             </form>
           )}
+        </div>
+      )}
+
+      {/* Sponsored Boost Modal (24hr ₹9, 3 days ₹19, 5 days ₹39 — Strictly Non-Refundable) */}
+      {boostTargetListing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+            <div className="bg-gradient-to-r from-[#FF7900] to-[#D96500] p-5 text-white relative">
+              <button
+                type="button"
+                onClick={() => setBoostTargetListing(null)}
+                className="absolute top-4 right-4 p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <div className="flex items-center gap-2 mb-1">
+                <Sparkles className="w-5 h-5" />
+                <span className="text-[10px] font-black uppercase tracking-wider">Sponsored Product Boost</span>
+              </div>
+              <h3 className="text-lg font-black leading-tight">Boost &quot;{boostTargetListing.title}&quot;</h3>
+              <p className="text-xs text-white/90 mt-1">
+                Pin your listing to the top of campus search &amp; Sponsored Picks. Strictly non-refundable.
+              </p>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {boostSuccessTxn ? (
+                <div className="py-4 text-center space-y-3">
+                  <CheckCircle className="w-12 h-12 text-emerald-500 mx-auto" />
+                  <h4 className="text-base font-black text-slate-900">Sponsored Boost Activated!</h4>
+                  <p className="text-xs text-slate-600">
+                    Plan: <strong>{boostSuccessTxn.planName}</strong> (₹{boostSuccessTxn.amountPaid} • Non-Refundable)
+                  </p>
+                  <p className="text-[11px] font-mono text-slate-500">Txn: {boostSuccessTxn.txnNumber}</p>
+                  <button
+                    type="button"
+                    onClick={() => setBoostTargetListing(null)}
+                    className="w-full py-2.5 rounded-xl bg-[#5423A5] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    {(boostPlans.length > 0
+                      ? boostPlans
+                      : [
+                          { id: 'boost_24h', name: '24 Hours Boost', durationHours: 24, durationLabel: '24 Hours', price: 9, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 24h', description: 'Top placement for 24 hours' },
+                          { id: 'boost_3d', name: '3 Days Boost', durationHours: 72, durationLabel: '3 Days', price: 19, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 3d', description: 'Priority placement for 3 days' },
+                          { id: 'boost_5d', name: '5 Days Boost', durationHours: 120, durationLabel: '5 Days', price: 39, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 5d', description: 'Maximum visibility for 5 days' },
+                        ]
+                    ).map((plan) => (
+                      <button
+                        key={plan.id}
+                        type="button"
+                        onClick={() => setSelectedBoostPlanId(plan.id)}
+                        className={`w-full p-3.5 rounded-2xl border text-left flex items-center justify-between cursor-pointer transition-all ${
+                          selectedBoostPlanId === plan.id
+                            ? 'border-[#FF7900] bg-[#FFF7ED] ring-2 ring-[#FF7900]/25'
+                            : 'border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-black text-slate-900">{plan.name}</span>
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                              Non-Refundable
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-slate-500 block mt-0.5">{plan.description}</span>
+                        </div>
+                        <span className="text-base font-black text-[#FF7900] shrink-0">₹{plan.price}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex gap-2">
+                    {(['UPI', 'CARD'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setBoostPaymentMethod(m)}
+                        className={`flex-1 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                          boostPaymentMethod === m
+                            ? 'border-[#5423A5] bg-[#F1EAFE] text-[#5423A5]'
+                            : 'border-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label className="p-3 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-2 text-[11px] text-rose-900 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={boostNonRefundableAccepted}
+                      onChange={(e) => setBoostNonRefundableAccepted(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[#FF7900] shrink-0"
+                    />
+                    <span>
+                      <strong>Non-Refundable Policy:</strong> I confirm that Sponsored Boost charges (₹
+                      {(boostPlans.find((p) => p.id === selectedBoostPlanId)?.price ?? 9)}) are strictly non-refundable.
+                    </span>
+                  </label>
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setBoostTargetListing(null)}
+                      className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleActivateBoost}
+                      disabled={boosting || !boostNonRefundableAccepted}
+                      className="px-5 py-2.5 rounded-xl bg-[#FF7900] hover:bg-[#D96500] text-white text-xs font-bold cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                    >
+                      <Zap className="w-3.5 h-3.5" />
+                      <span>{boosting ? 'Activating...' : 'Pay & Activate Boost'}</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

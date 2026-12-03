@@ -21,16 +21,13 @@ export default function Footer() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#35105F]">
           <Link href="/" className="inline-flex items-center gap-3 group">
             {/* Real Stwapy Logo */}
-            <div className="bg-white px-2.5 py-1 rounded-xl shadow-xs flex items-center gap-1.5 shrink-0 group-hover:scale-105 transition-transform">
+            <div className="bg-white px-2.5 py-0.5 rounded-xl shadow-xs flex items-center shrink-0 group-hover:scale-105 transition-transform">
               <img
-                src="/logo/LOGO.png"
-                alt="Stwapy Logo"
-                className="h-7 w-7 object-contain shrink-0"
-              />
-              <img
-                src="/logo/NAMELOGO.png"
+                src="/logo/logoNameNew.png"
                 alt="Stwapy"
-                className="h-5 w-auto object-contain shrink-0"
+                width={142}
+                height={80}
+                className="h-9 sm:h-10 w-auto object-contain shrink-0"
               />
             </div>
 
@@ -59,9 +56,9 @@ export default function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 lg:gap-8 pb-5 border-b border-[#35105F]">
           {/* Column 1: Top Campuses */}
           <div className="space-y-2.5">
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#FF7900]">
+            <h2 className="text-xs font-black uppercase tracking-wider text-[#FF7900]">
               Top Campuses
-            </h4>
+            </h2>
             <ul className="space-y-1.5 text-xs text-slate-300">
               <li>
                 <Link
@@ -117,13 +114,13 @@ export default function Footer() {
 
           {/* Column 2: Marketplace */}
           <div className="space-y-2.5">
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#FF7900]">
+            <h2 className="text-xs font-black uppercase tracking-wider text-[#FF7900]">
               Marketplace
-            </h4>
+            </h2>
             <ul className="space-y-1.5 text-xs text-slate-300">
               <li>
                 <Link
-                  href="/?category=cat-books"
+                  href="/category/books-study-materials"
                   className="hover:text-[#FF7900] transition-colors block"
                 >
                   Books &amp; Notes
@@ -131,7 +128,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/?category=cat-engg-equip"
+                  href="/category/engineering-equipment"
                   className="hover:text-[#FF7900] transition-colors block"
                 >
                   Lab Coats &amp; Drafters
@@ -139,7 +136,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/?category=cat-electronics"
+                  href="/category/electronics-gadgets"
                   className="hover:text-[#FF7900] transition-colors block"
                 >
                   Scientific Calculators
@@ -147,7 +144,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/?category=cat-bicycles"
+                  href="/category/bicycles-transport"
                   className="hover:text-[#FF7900] transition-colors block"
                 >
                   Bicycles &amp; Mobility
@@ -155,7 +152,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/?category=cat-hostel"
+                  href="/category/hostel-room-essentials"
                   className="hover:text-[#FF7900] transition-colors block"
                 >
                   Hostel Essentials
@@ -163,7 +160,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/?category=cat-giveaways"
+                  href="/category/free-giveaways"
                   className="hover:text-[#FF7900] transition-colors block"
                 >
                   Free Giveaways
@@ -174,9 +171,9 @@ export default function Footer() {
 
           {/* Column 3: Support & Safety */}
           <div className="space-y-2.5">
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#FF7900]">
+            <h2 className="text-xs font-black uppercase tracking-wider text-[#FF7900]">
               Support &amp; Safety
-            </h4>
+            </h2>
             <ul className="space-y-1.5 text-xs text-slate-300">
               <li>
                 <Link
@@ -223,9 +220,9 @@ export default function Footer() {
 
           {/* Column 4: Company & Legal */}
           <div className="space-y-2.5">
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#FF7900]">
+            <h2 className="text-xs font-black uppercase tracking-wider text-[#FF7900]">
               Company &amp; Legal
-            </h4>
+            </h2>
             <ul className="space-y-1.5 text-xs text-slate-300">
               <li>
                 <Link

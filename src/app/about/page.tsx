@@ -1,15 +1,27 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GraduationCap, ShieldCheck, Heart, Users, Sparkles, Building2, ChevronLeft, ArrowRight } from 'lucide-react';
+import { JsonLd, buildBreadcrumbSchema } from '@/components/seo/JsonLd';
 
-export const metadata = {
-  title: 'About Stwapy — India\'s Student Marketplace',
-  description: 'Learn about Stwapy Technologies Pvt Ltd and our mission to make campus living and peer-to-peer exchanges affordable, safe, and sustainable.',
+export const metadata: Metadata = {
+  title: 'About Stwapy — India\'s Verified Student Marketplace',
+  description:
+    'Learn about Stwapy Technologies Pvt. Ltd. and our mission to make campus living and peer-to-peer student exchanges affordable, safe, and sustainable.',
+  alternates: {
+    canonical: '/about',
+  },
 };
 
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-[#F5F5F7] py-12 px-4 sm:px-6 lg:px-8">
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', url: '/' },
+          { name: 'About Us', url: '/about' },
+        ])}
+      />
       <div className="max-w-4xl mx-auto space-y-10">
         <Link
           href="/"

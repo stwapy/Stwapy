@@ -173,11 +173,6 @@ export default function OnboardingModal() {
     }
   };
 
-  const useSampleStudentId = () => {
-    setIdCardImageUrl('https://images.unsplash.com/photo-1544717305-2782549b5136?w=700&auto=format&fit=crop&q=80');
-    setErrorMsg('');
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -777,15 +772,6 @@ export default function OnboardingModal() {
                               />
                             </label>
                             <p className="text-[10px] text-slate-400 mt-0.5">PNG, JPG or WebP (Max 5MB)</p>
-                          </div>
-                          <div className="pt-1">
-                            <button
-                              type="button"
-                              onClick={useSampleStudentId}
-                              className="text-[11px] font-bold text-[#FF7900] hover:text-[#e06b00] underline cursor-pointer"
-                            >
-                              Click to Use Sample Student ID (Fast Demo)
-                            </button>
                           </div>
                         </div>
                       )}

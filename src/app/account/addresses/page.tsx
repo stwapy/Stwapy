@@ -2,105 +2,96 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/context/AuthContext';
 import {
   MapPin,
   Plus,
   Trash2,
   CheckCircle2,
-  ChevronRight,
   ArrowLeft,
   Building2,
-  ShieldCheck,
 } from 'lucide-react';
 
-interface Address {
+interface MeetupSpot {
   id: string;
-  name: string;
+  label: string;
   phone: string;
   institution: string;
-  hostelOrRoom: string;
-  street: string;
-  city: string;
+  meetingPoint: string;
   district: string;
-  pincode: string;
   isDefault: boolean;
 }
 
-export default function AddressesPage() {
-  const [addresses, setAddresses] = useState<Address[]>([
-    {
-      id: 'addr-1',
-      name: 'Indrajit Jena',
-      phone: '+91 98765 43210',
-      institution: 'KIIT University, Bhubaneswar',
-      hostelOrRoom: 'KP-7 Hostel, Room 304',
-      street: 'Campus 3 Main Road, Patia',
-      city: 'Bhubaneswar',
-      district: 'Khordha',
-      pincode: '751024',
-      isDefault: true,
-    },
-    {
-      id: 'addr-2',
-      name: 'Indrajit Jena (OUTR Hub)',
-      phone: '+91 98765 43210',
-      institution: 'OUTR Bhubaneswar',
-      hostelOrRoom: 'Boys Hostel 2, Gate C',
-      street: 'Techno Campus Road, Ghatikia',
-      city: 'Bhubaneswar',
-      district: 'Khordha',
-      pincode: '751003',
-      isDefault: false,
-    },
-  ]);
+const STORAGE_KEY = 'stwapy_saved_meetup_spots_v1';
 
+export default function MeetupSpotsPage() {
+  const { user } = useAuth();
+  const [spots, setSpots] = useState<MeetupSpot[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newPhone, setNewPhone] = useState('');
-  const [newInstitution, setNewInstitution] = useState('KIIT University');
-  const [newHostel, setNewHostel] = useState('');
-  const [newStreet, setNewStreet] = useState('');
-  const [newDistrict, setNewDistrict] = useState('Khordha');
-  const [newPincode, setNewPincode] = useState('751024');
+  const [label, setLabel] = useState('');
+  const [phone, setPhone] = useState('');
+  const [institution, setInstitution] = useState('');
+  const [meetingPoint, setMeetingPoint] = useState('');
+  const [district, setDistrict] = useState('Khordha');
 
-  const handleAddAddress = (e: React.FormEvent) => {
+  useEffect(() => {
+    try {
+      const key = `${STORAGE_KEY}_${user?.id || 'guest'}`;
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSpots(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [user?.id]);
+
+  const persistSpots = (next: MeetupSpot[]) => {
+    setSpots(next);
+    try {
+      const key = `${STORAGE_KEY}_${user?.id || 'guest'}`;
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleAddSpot = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName || !newStreet) return;
+    if (!label.trim() || !meetingPoint.trim()) return;
 
-    const newAddr: Address = {
-      id: `addr-${Date.now()}`,
-      name: newName,
-      phone: newPhone,
-      institution: newInstitution,
-      hostelOrRoom: newHostel,
-      street: newStreet,
-      city: 'Bhubaneswar',
-      district: newDistrict,
-      pincode: newPincode,
-      isDefault: addresses.length === 0,
+    const newSpot: MeetupSpot = {
+      id: `spot-${Date.now()}`,
+      label: label.trim(),
+      phone: phone.trim() || user?.phone || '',
+      institution: institution.trim() || 'Campus',
+      meetingPoint: meetingPoint.trim(),
+      district: district.trim() || 'Odisha',
+      isDefault: spots.length === 0,
     };
 
-    setAddresses([newAddr, ...addresses]);
+    persistSpots([newSpot, ...spots]);
     setShowAddForm(false);
-    setNewName('');
-    setNewStreet('');
-    setNewHostel('');
+    setLabel('');
+    setPhone('');
+    setInstitution('');
+    setMeetingPoint('');
   };
 
   const setDefault = (id: string) => {
-    setAddresses(addresses.map((a) => ({ ...a, isDefault: a.id === id })));
+    persistSpots(spots.map((s) => ({ ...s, isDefault: s.id === id })));
   };
 
-  const removeAddress = (id: string) => {
-    setAddresses(addresses.filter((a) => a.id !== id));
+  const removeSpot = (id: string) => {
+    persistSpots(spots.filter((s) => s.id !== id));
   };
 
   return (
     <div className="min-h-screen bg-slate-50/70 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
-        {/* Navigation */}
         <div className="flex items-center justify-between mb-6">
           <Link
             href="/account"
@@ -110,146 +101,159 @@ export default function AddressesPage() {
             Back to Account
           </Link>
           <button
-            onClick={() => setShowAddForm(true)}
-            className="inline-flex items-center gap-1.5 bg-purple-800 hover:bg-purple-900 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition-colors"
+            onClick={() => setShowAddForm(!showAddForm)}
+            className="bg-purple-800 hover:bg-purple-900 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition-colors"
           >
             <Plus className="w-4 h-4" />
-            Add New Campus Address
+            Add Meetup Spot
           </button>
         </div>
 
-        <h1 className="text-2xl font-black text-slate-900 mb-1">Campus Delivery Addresses</h1>
-        <p className="text-xs text-slate-500 mb-6">Manage your college hostels, department gates, and safe peer pickup spots</p>
+        <h1 className="text-2xl font-black text-slate-900 mb-1">Saved Campus Meetup Spots</h1>
+        <p className="text-xs text-slate-500 mb-6">
+          Stwapy has no delivery or shipping service — save preferred safe public spots inside your campus to meet buyers or sellers directly.
+        </p>
 
-        {/* Add Address Form Modal / Box */}
         {showAddForm && (
-          <form onSubmit={handleAddAddress} className="bg-white p-6 rounded-3xl border border-purple-200 shadow-md mb-6 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">Add New Delivery Location</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <form onSubmit={handleAddSpot} className="bg-white rounded-3xl p-6 border border-purple-200 shadow-sm mb-8 space-y-4">
+            <h2 className="text-sm font-bold text-slate-900">Save Preferred Campus Meetup Spot</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-slate-700 font-semibold mb-1">Recipient Name</label>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">Spot Label</label>
                 <input
-                  type="text"
                   required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Rahul Sharma"
-                  className="w-full border border-slate-200 rounded-xl p-2.5 focus:outline-none focus:border-purple-700"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder="e.g. Central Library Gate"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none"
                 />
               </div>
               <div>
-                <label className="block text-slate-700 font-semibold mb-1">Phone Number</label>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">Contact Phone (Optional)</label>
                 <input
-                  type="tel"
-                  required
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="+91 98765 00000"
-                  className="w-full border border-slate-200 rounded-xl p-2.5 focus:outline-none focus:border-purple-700"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 XXXXX XXXXX"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none"
                 />
               </div>
               <div>
-                <label className="block text-slate-700 font-semibold mb-1">College / University</label>
-                <select
-                  value={newInstitution}
-                  onChange={(e) => setNewInstitution(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2.5 focus:outline-none focus:border-purple-700"
-                >
-                  <option value="KIIT University">KIIT University, Bhubaneswar</option>
-                  <option value="OUTR Bhubaneswar">OUTR Bhubaneswar</option>
-                  <option value="IIT Bhubaneswar">IIT Bhubaneswar</option>
-                  <option value="SOA University">SOA University, SUM Hospital</option>
-                  <option value="VSSUT Burla">VSSUT Burla, Sambalpur</option>
-                  <option value="NIT Rourkela">NIT Rourkela</option>
-                </select>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">Institution / College Name</label>
+                <input
+                  required
+                  value={institution}
+                  onChange={(e) => setInstitution(e.target.value)}
+                  placeholder="e.g. KIIT University / CET / Ravenshaw"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none"
+                />
               </div>
               <div>
-                <label className="block text-slate-700 font-semibold mb-1">Hostel & Room / Gate</label>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">District</label>
                 <input
-                  type="text"
-                  value={newHostel}
-                  onChange={(e) => setNewHostel(e.target.value)}
-                  placeholder="e.g. KP-7 Hostel, Room 304"
-                  className="w-full border border-slate-200 rounded-xl p-2.5 focus:outline-none focus:border-purple-700"
+                  required
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  placeholder="e.g. Khordha, Cuttack"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-slate-700 font-semibold mb-1">Street / Campus Landmark</label>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">Exact Campus Landmark / Gate</label>
                 <input
-                  type="text"
                   required
-                  value={newStreet}
-                  onChange={(e) => setNewStreet(e.target.value)}
-                  placeholder="e.g. Near Central Library or Sports Complex Gate"
-                  className="w-full border border-slate-200 rounded-xl p-2.5 focus:outline-none focus:border-purple-700"
+                  value={meetingPoint}
+                  onChange={(e) => setMeetingPoint(e.target.value)}
+                  placeholder="e.g. Main Food Court Entrance, Gate 2 Security Desk"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none"
                 />
               </div>
             </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-800 px-4 py-2"
+                className="px-4 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="bg-purple-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl hover:bg-purple-900 shadow-xs"
+                className="bg-purple-800 hover:bg-purple-900 text-white text-xs font-bold px-5 py-2 rounded-xl"
               >
-                Save Delivery Spot
+                Save Meetup Spot
               </button>
             </div>
           </form>
         )}
 
-        {/* Addresses List */}
-        <div className="space-y-4">
-          {addresses.map((addr) => (
-            <div
-              key={addr.id}
-              className={`bg-white p-6 rounded-3xl border transition-all ${
-                addr.isDefault ? 'border-purple-400 shadow-sm' : 'border-slate-200/80 shadow-2xs'
-              }`}
+        {spots.length === 0 ? (
+          <div className="bg-white rounded-3xl p-12 border border-slate-200 text-center">
+            <MapPin className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+            <h2 className="text-base font-bold text-slate-800">No saved meetup spots yet</h2>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-5">
+              Save safe daytime public meetup points on your campus to share quickly during chat or phone coordination.
+            </p>
+            <button
+              onClick={() => setShowAddForm(true)}
+              className="bg-purple-800 text-white text-xs font-bold px-6 py-2.5 rounded-xl hover:bg-purple-900 shadow-xs"
             >
-              <div className="flex items-start justify-between gap-4">
+              Add First Meetup Spot
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {spots.map((spot) => (
+              <div
+                key={spot.id}
+                className={`bg-white p-5 rounded-2xl border transition-all flex flex-col justify-between ${
+                  spot.isDefault ? 'border-purple-600 ring-1 ring-purple-100 shadow-sm' : 'border-slate-200/80 shadow-2xs'
+                }`}
+              >
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-slate-900 text-sm">{addr.name}</h3>
-                    {addr.isDefault && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">
-                        Default Address
-                      </span>
-                    )}
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-slate-900 text-sm">{spot.label}</span>
+                      {spot.isDefault && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3" />
+                          Default Spot
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => removeSpot(spot.id)}
+                      className="text-slate-400 hover:text-rose-600 transition-colors p-1"
+                      title="Delete spot"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">{addr.phone}</p>
-                  <p className="text-xs text-purple-700 font-semibold mt-2">{addr.institution}</p>
-                  <p className="text-xs text-slate-700 mt-0.5">{addr.hostelOrRoom} • {addr.street}</p>
-                  <p className="text-xs text-slate-500">{addr.city}, {addr.district} - {addr.pincode}</p>
+
+                  <p className="text-xs font-semibold text-purple-800 flex items-center gap-1 mb-1">
+                    <Building2 className="w-3.5 h-3.5" />
+                    {spot.institution}
+                  </p>
+                  <p className="text-xs text-slate-700 font-medium">{spot.meetingPoint}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{spot.district}, Odisha</p>
+                  {spot.phone && (
+                    <p className="text-xs text-slate-700 font-semibold mt-2">Phone: {spot.phone}</p>
+                  )}
                 </div>
 
-                <div className="flex flex-col items-end gap-2">
-                  {!addr.isDefault && (
+                {!spot.isDefault && (
+                  <div className="pt-4 mt-4 border-t border-slate-100">
                     <button
-                      onClick={() => setDefault(addr.id)}
-                      className="text-xs font-semibold text-purple-700 hover:underline"
+                      onClick={() => setDefault(spot.id)}
+                      className="text-xs font-bold text-purple-700 hover:text-purple-900"
                     >
-                      Set as Default
+                      Set as Default Meetup Spot
                     </button>
-                  )}
-                  <button
-                    onClick={() => removeAddress(addr.id)}
-                    className="text-slate-400 hover:text-rose-600 transition-colors p-1"
-                    title="Delete address"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

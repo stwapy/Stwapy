@@ -1,10 +1,27 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ShieldCheck, AlertTriangle, CheckCircle2, MapPin, Eye, PhoneCall, ChevronLeft } from 'lucide-react';
+import { JsonLd, buildBreadcrumbSchema } from '@/components/seo/JsonLd';
+
+export const metadata: Metadata = {
+  title: 'Safety Guidelines & Buyer Protection',
+  description:
+    'Read Stwapy campus meetup safety rules, student ID verification standards, prohibited items policy, and how to report suspicious activity.',
+  alternates: {
+    canonical: '/safety',
+  },
+};
 
 export default function SafetyPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', url: '/' },
+          { name: 'Safety Guidelines', url: '/safety' },
+        ])}
+      />
       <div>
         <Link
           href="/"

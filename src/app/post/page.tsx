@@ -3,14 +3,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { api, Category, District, Institution } from '@/lib/api';
+import { api, Category, District, Institution, ListingFeeSlab, BoostPlan } from '@/lib/api';
 import { uploadMultipleToCloudinary } from '@/lib/cloudinary';
 import {
   PlusCircle,
-  Upload,
-  Image as ImageIcon,
   Building2,
-  MapPin,
   IndianRupee,
   ShieldCheck,
   AlertCircle,
@@ -26,12 +23,14 @@ import {
   QrCode,
   Sparkles,
   Check,
-  Info,
   Smartphone,
   CheckCircle2,
   ExternalLink,
   ChevronRight,
   ShieldAlert,
+  Phone,
+  Zap,
+  MapPin,
 } from 'lucide-react';
 
 export default function PostListingPage() {
@@ -41,6 +40,8 @@ export default function PostListingPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const [feeSlabs, setFeeSlabs] = useState<ListingFeeSlab[]>([]);
+  const [boostPlans, setBoostPlans] = useState<BoostPlan[]>([]);
 
   // Form State
   const [title, setTitle] = useState('');
@@ -53,6 +54,12 @@ export default function PostListingPage() {
   const [district, setDistrict] = useState('Khordha');
   const [city, setCity] = useState('Bhubaneswar');
   const [institutionId, setInstitutionId] = useState('');
+  const [sellerPhone, setSellerPhone] = useState('');
+  const [meetingArea, setMeetingArea] = useState('');
+
+  // Sponsored Boost selection (Optional: 24h ₹9, 3d ₹19, 5d ₹39 — non-refundable)
+  const [selectedBoostPlanId, setSelectedBoostPlanId] = useState<string>('');
+  const [nonRefundableAccepted, setNonRefundableAccepted] = useState<boolean>(false);
 
   // Multi-photo Live Camera state (min 2, max 4 photos)
   const [imagesList, setImagesList] = useState<string[]>([]);
@@ -66,11 +73,11 @@ export default function PostListingPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // 5% Platform Fee & Verification Modal state
+  // Listing Fee & Boost Payment Modal state
   const [isFeeModalOpen, setIsFeeModalOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CARD' | 'NETBANKING'>('UPI');
   const [upiApp, setUpiApp] = useState<'GPAY' | 'PHONEPE' | 'PAYTM' | 'BHIM'>('GPAY');
-  const [selectedBank, setSelectedBank] = useState('HDFC Bank');
+  const [selectedBank, setSelectedBank] = useState('State Bank of India (SBI)');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentStep, setPaymentStep] = useState<'CHOOSE' | 'PROCESSING' | 'SUCCESS'>('CHOOSE');
   const [processingStatusText, setProcessingStatusText] = useState('');
@@ -88,6 +95,12 @@ export default function PostListingPage() {
     }
   }, [user, isLoading, router]);
 
+  useEffect(() => {
+    if (user?.phone && !sellerPhone) {
+      setSellerPhone(user.phone);
+    }
+  }, [user]);
+
   // Clean up camera stream on unmount
   useEffect(() => {
     return () => {
@@ -97,18 +110,21 @@ export default function PostListingPage() {
     };
   }, []);
 
-  // Load categories and locations
+  // Load categories, locations, and managed pricing/boost config
   useEffect(() => {
     async function loadData() {
       try {
-        const [catData, distData, instData] = await Promise.all([
+        const [catData, distData, instData, bizConfig] = await Promise.all([
           api.getCategories(),
           api.getDistricts(),
           api.getInstitutions(),
+          api.getBusinessConfig().catch(() => null),
         ]);
         setCategories(catData);
         setDistricts(distData);
         setInstitutions(instData);
+        if (bizConfig?.feeSlabs) setFeeSlabs(bizConfig.feeSlabs);
+        if (bizConfig?.boostPlans) setBoostPlans(bizConfig.boostPlans);
 
         if (catData.length > 0) setCategoryId(catData[0].id);
         if (instData.length > 0) setInstitutionId(instData[0].id);
@@ -228,29 +244,39 @@ export default function PostListingPage() {
     setErrorMsg('');
   };
 
-  const handleAddSampleLivePhoto = () => {
-    if (imagesList.length >= 4) return;
-    const samplePhotos = [
-      'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1532012164546-f432f2e3777a?auto=format&fit=crop&w=800&q=80',
-    ];
-    const nextPhoto = samplePhotos[imagesList.length % samplePhotos.length];
-    setImagesList((prev) => [...prev, nextPhoto]);
-    setErrorMsg('');
-  };
-
   const handleRemoveImage = (index: number) => {
     setImagesList((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Pricing & 5% Platform Fee Calculations
+  // Price-Range Listing Fee & Sponsored Boost Calculations (Managed via Admin Portal)
   const numericPrice = parseFloat(price) || 0;
-  // 5% platform fee for verification and authenticated product listing
-  const platformFee = numericPrice > 0 ? Math.max(5, Math.round(numericPrice * 0.05)) : 0;
+  const activeSlabs = feeSlabs.filter((s) => s.isActive);
+  const matchedSlab =
+    activeSlabs.find((s) => numericPrice >= s.minPrice && numericPrice <= s.maxPrice) ||
+    (activeSlabs.length > 0 && numericPrice > activeSlabs[activeSlabs.length - 1].maxPrice
+      ? activeSlabs[activeSlabs.length - 1]
+      : null);
 
-  // Step 1: Validate Form & Open Verification & Fee Modal
+  // Fallback calculation if config is still loading
+  const listingFee = matchedSlab
+    ? matchedSlab.fee
+    : numericPrice <= 100
+    ? 5
+    : numericPrice <= 500
+    ? 10
+    : numericPrice <= 1000
+    ? 15
+    : numericPrice <= 5000
+    ? 20
+    : numericPrice <= 10000
+    ? 30
+    : 50;
+
+  const selectedBoostPlan = boostPlans.find((p) => p.id === selectedBoostPlanId) || null;
+  const boostFee = selectedBoostPlan ? selectedBoostPlan.price : 0;
+  const totalPayable = listingFee + boostFee;
+
+  // Step 1: Validate Form & Open Fee + Boost Modal
   const handleProceedToVerification = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -282,28 +308,30 @@ export default function PostListingPage() {
       return;
     }
 
-    // Stop camera if running
     stopCamera();
-
-    // Open 5% Platform Authentication Fee Modal
+    setNonRefundableAccepted(false);
     setPaymentStep('CHOOSE');
     setIsFeeModalOpen(true);
   };
 
-  // Step 2: Process Platform Fee Payment & Publish Listing
+  // Step 2: Process Listing Fee (+ Optional Non-Refundable Boost) & Publish Listing
   const handlePayFeeAndPublish = async () => {
+    if (!nonRefundableAccepted) {
+      alert('Please confirm that listing fees and sponsored boost charges are non-refundable.');
+      return;
+    }
+
     setIsProcessingPayment(true);
     setPaymentStep('PROCESSING');
-    setProcessingStatusText('Connecting to Campus Escrow & Verification Gateway...');
+    setProcessingStatusText('Preparing listing verification...');
 
     const matchedInst = institutions.find((i) => i.id === institutionId) || institutions[0];
-    const collegeName = user?.collegeName || matchedInst?.name || 'KIIT University';
-    const resolvedCity = matchedInst?.city || 'Bhubaneswar';
-    const resolvedDistrict = matchedInst?.district || 'Khordha';
-    const resolvedInstId = matchedInst?.id || 'inst-kiit';
+    const collegeName = user?.collegeName || matchedInst?.name || 'Campus Hub';
+    const resolvedCity = matchedInst?.city || city || 'Bhubaneswar';
+    const resolvedDistrict = matchedInst?.district || district || 'Khordha';
+    const resolvedInstId = matchedInst?.id || institutionId;
 
     try {
-      await new Promise((r) => setTimeout(r, 700));
       setProcessingStatusText(`Uploading ${imagesList.length} photos to Cloudinary Media CDN...`);
       const cloudinaryUrls = await uploadMultipleToCloudinary(
         imagesList,
@@ -311,10 +339,11 @@ export default function PostListingPage() {
         (done, total) => setProcessingStatusText(`Uploading photo ${done}/${total} to Cloudinary...`)
       );
 
-      setProcessingStatusText(`Processing 5% Seller Platform Fee (₹${platformFee})...`);
-      await new Promise((r) => setTimeout(r, 600));
-
-      setProcessingStatusText('Verifying Student Authenticity & Activating Campus Listing...');
+      setProcessingStatusText(
+        boostFee > 0
+          ? `Processing Listing Fee (₹${listingFee}) + Sponsored Boost (₹${boostFee})...`
+          : `Processing Listing Fee (₹${listingFee})...`
+      );
 
       const res = await api.createListing({
         title: title.trim(),
@@ -328,23 +357,27 @@ export default function PostListingPage() {
         city: resolvedCity,
         institutionId: resolvedInstId,
         institutionName: collegeName,
-        meetingArea: `${collegeName} Campus Handover`,
+        meetingArea: meetingArea.trim() || `${collegeName} Campus Gate`,
+        sellerPhone: sellerPhone.trim() || undefined,
+        sellerName: user?.fullName,
         images: cloudinaryUrls,
-        platformFeePaid: true,
-        platformFeeAmount: platformFee,
+        boostPlanId: selectedBoostPlan?.id || undefined,
+        paymentMethod,
+        nonRefundableAccepted: true,
       });
 
-      const generatedTxn = 'STW-FEE-' + Math.floor(100000 + Math.random() * 900000);
+      const generatedTxn =
+        res?.receipt?.boostTransaction?.txnNumber ||
+        res?.receipt?.feeTransaction?.txnNumber ||
+        'STW-FEE-' + Math.floor(100000 + Math.random() * 900000);
       setTxnId(generatedTxn);
       setCreatedListingId(res.id);
-
-      await new Promise((r) => setTimeout(r, 600));
       setPaymentStep('SUCCESS');
     } catch (err: any) {
       console.error('Payment / publish error', err);
       setPaymentStep('CHOOSE');
       setIsFeeModalOpen(false);
-      setErrorMsg(err?.message || 'Failed to complete authentication fee payment. Please try again.');
+      setErrorMsg(err?.message || 'Failed to publish listing. Please try again.');
     } finally {
       setIsProcessingPayment(false);
     }
@@ -561,6 +594,43 @@ export default function PostListingPage() {
             />
           </div>
 
+          {/* Direct Contact Phone & Campus Meetup Spot (No Delivery) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-[#FF7900]" />
+                <span>Direct Contact Phone (Optional)</span>
+              </label>
+              <input
+                type="tel"
+                placeholder="e.g. +91 9876543210 (buyers can call/WhatsApp)"
+                value={sellerPhone}
+                onChange={(e) => setSellerPhone(e.target.value)}
+                className="w-full text-xs sm:text-sm p-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#5423A5]/20 focus:border-[#5423A5]"
+              />
+              <p className="text-[11px] text-slate-500">
+                Leave empty if you prefer in-app chat only. No delivery service is used.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#5423A5]" />
+                <span>Campus Meetup Spot</span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Central Library Gate / Hostel Canteen"
+                value={meetingArea}
+                onChange={(e) => setMeetingArea(e.target.value)}
+                className="w-full text-xs sm:text-sm p-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#5423A5]/20 focus:border-[#5423A5]"
+              />
+              <p className="text-[11px] text-slate-500">
+                Safe public campus spot for buyer inspection.
+              </p>
+            </div>
+          </div>
+
 
 
           {/* Product Photographs - Live Camera Feature (Min 2, Max 4) */}
@@ -713,15 +783,6 @@ export default function PostListingPage() {
                   <Smartphone className="w-4 h-4 text-slate-500" />
                   <span>Device Camera Snap</span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={handleAddSampleLivePhoto}
-                  disabled={imagesList.length >= 4}
-                  className="text-[11px] font-semibold text-[#5423A5] hover:text-[#35105F] underline underline-offset-4 cursor-pointer ml-auto disabled:opacity-40"
-                >
-                  + Add Verified Campus Snap
-                </button>
               </div>
             )}
 
@@ -802,19 +863,91 @@ export default function PostListingPage() {
             )}
           </div>
 
-          {/* Pricing & 5% Platform Verification Fee Info Banner */}
-          <div className="p-4 bg-indigo-50/60 rounded-2xl border border-indigo-100 flex items-start gap-3">
+          {/* Optional Sponsored Product Boost Business Model (Non-Refundable) */}
+          <div className="p-5 bg-gradient-to-br from-[#FFF7ED] to-white rounded-2xl border border-[#FF7900]/30 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FF7900] text-white mb-1">
+                  <Sparkles className="w-3 h-3" />
+                  <span>Sponsored Boost (Optional • Non-Refundable)</span>
+                </div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Boost Your Product to the Top of Campus Feed
+                </h3>
+                <p className="text-[11px] text-slate-600 mt-0.5">
+                  Get a Sponsored badge and priority placement. Boost plans are strictly non-refundable once activated.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSelectedBoostPlanId('')}
+                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                  selectedBoostPlanId === ''
+                    ? 'border-[#5423A5] bg-[#F1EAFE]/60 ring-2 ring-[#5423A5]/20'
+                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                }`}
+              >
+                <span className="text-[10px] font-bold uppercase text-slate-500 block">Standard</span>
+                <span className="text-sm font-black text-slate-900 block mt-0.5">No Boost</span>
+                <span className="text-xs font-bold text-slate-600 mt-1 block">₹0 extra</span>
+              </button>
+
+              {(boostPlans.length > 0
+                ? boostPlans
+                : [
+                    { id: 'boost_24h', name: '24 Hours Boost', durationHours: 24, durationLabel: '24 Hours', price: 9, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 24h', description: '24h priority placement' },
+                    { id: 'boost_3d', name: '3 Days Boost', durationHours: 72, durationLabel: '3 Days', price: 19, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 3d', description: '3 days top spotlight' },
+                    { id: 'boost_5d', name: '5 Days Boost', durationHours: 120, durationLabel: '5 Days', price: 39, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 5d', description: '5 days max visibility' },
+                  ]
+              ).map((plan) => {
+                const isSelected = selectedBoostPlanId === plan.id;
+                return (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    onClick={() => setSelectedBoostPlanId(plan.id)}
+                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative ${
+                      isSelected
+                        ? 'border-[#FF7900] bg-[#FFF0E2]/70 ring-2 ring-[#FF7900]/25'
+                        : 'border-slate-200 bg-white hover:border-[#FF7900]/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[10px] font-black uppercase text-[#D96500] flex items-center gap-1">
+                        <Zap className="w-3 h-3" /> {plan.durationLabel}
+                      </span>
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                        Non-Ref.
+                      </span>
+                    </div>
+                    <span className="text-sm font-black text-slate-900 block mt-1">{plan.name}</span>
+                    <span className="text-base font-black text-[#FF7900] mt-0.5 block">₹{plan.price}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Managed Price-Range Listing Fee Summary Banner */}
+          <div className="p-4 bg-indigo-50/70 rounded-2xl border border-indigo-200/70 flex items-start gap-3">
             <div className="p-2 rounded-xl bg-[#5423A5] text-white shrink-0 mt-0.5">
               <ShieldCheck className="w-4 h-4" />
             </div>
-            <div className="space-y-1 text-xs">
-              <span className="font-bold text-slate-900 block">
-                Platform Verification & Protection Fee (5% of Price)
-              </span>
+            <div className="space-y-1 text-xs flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-slate-900">
+                  Price-Range Listing Fee Plan {matchedSlab ? `— ${matchedSlab.name}` : ''}
+                </span>
+                <span className="font-black text-[#5423A5] text-sm">
+                  Total: ₹{totalPayable.toLocaleString('en-IN')} (Non-Refundable)
+                </span>
+              </div>
               <p className="text-slate-600 leading-relaxed text-[11px]">
-                To maintain campus security, deter fake accounts, and ensure 100% genuine student-owned listings,
-                a nominal 5% verification fee (
-                <strong className="text-[#5423A5]">₹{platformFee}</strong> on this item) is charged to the seller upon publishing.
+                Listing fee (<strong className="text-[#5423A5]">₹{listingFee}</strong>) is automatically calculated from our managed price-range tiers
+                {boostFee > 0 ? ` + Sponsored Boost (₹${boostFee})` : ''}. All listing and boost fees are strictly non-refundable.
               </p>
             </div>
           </div>
@@ -833,17 +966,17 @@ export default function PostListingPage() {
               disabled={submitting}
               className="px-7 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-[#5423A5] text-white hover:bg-[#35105F] shadow-md shadow-[#5423A5]/25 cursor-pointer disabled:opacity-50 flex items-center gap-2"
             >
-              <span>Proceed to Verify & Publish (5% Fee)</span>
+              <span>Proceed to Pay ₹{totalPayable} &amp; Publish</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </form>
       </div>
 
-      {/* 5% Platform Security & Authentication Fee Payment Modal */}
+      {/* Listing Fee + Sponsored Boost Payment Modal */}
       {isFeeModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden animate-scaleUp">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden animate-scaleUp max-h-[92vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="bg-gradient-to-r from-[#5423A5] to-[#35105F] p-6 text-white relative">
               <button
@@ -863,17 +996,16 @@ export default function PostListingPage() {
                   <ShieldCheck className="w-5 h-5 text-emerald-300" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                    Campus Trust & Anti-Fraud Protection
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    Non-Refundable Listing &amp; Boost Payment
                   </span>
                   <h3 className="text-lg font-black tracking-tight leading-none text-white">
-                    Platform Listing Verification Fee (5%)
+                    Confirm &amp; Publish Listing
                   </h3>
                 </div>
               </div>
               <p className="text-xs text-white/80 leading-relaxed">
-                Due to campus security and student verification, we collect a nominal platform fee (5%) for product
-                protection, anti-fraud screening, and to ensure users list only genuine items.
+                Listing fees (price-range based) and optional Sponsored Boost plans are strictly non-refundable once published.
               </p>
             </div>
 
@@ -902,14 +1034,20 @@ export default function PostListingPage() {
                       </span>
                     </div>
                     <div className="flex justify-between items-center text-slate-600">
-                      <span>Platform Verification Fee (5%):</span>
+                      <span>Listing Fee ({matchedSlab?.name || 'Price Range'}):</span>
                       <span className="font-semibold text-[#5423A5]">
-                        ₹{platformFee.toLocaleString('en-IN')}
+                        ₹{listingFee.toLocaleString('en-IN')}
                       </span>
                     </div>
+                    {selectedBoostPlan && (
+                      <div className="flex justify-between items-center text-[#D96500] font-semibold">
+                        <span>Sponsored Boost ({selectedBoostPlan.name}):</span>
+                        <span>₹{selectedBoostPlan.price.toLocaleString('en-IN')}</span>
+                      </div>
+                    )}
                     <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-sm font-black text-slate-900">
-                      <span>Total Payable Now:</span>
-                      <span className="text-[#5423A5] text-base">₹{platformFee.toLocaleString('en-IN')}</span>
+                      <span>Total Payable Now (Non-Refundable):</span>
+                      <span className="text-[#5423A5] text-base">₹{totalPayable.toLocaleString('en-IN')}</span>
                     </div>
                   </div>
 
@@ -960,15 +1098,12 @@ export default function PostListingPage() {
                       </button>
                     </div>
 
-                    {/* Method Details */}
                     {paymentMethod === 'UPI' && (
                       <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-slate-700">Scan UPI QR or select App:</span>
+                          <span className="font-semibold text-slate-700">Select UPI App:</span>
                           <span className="text-[11px] font-mono text-slate-500">stwapy.campus@icici</span>
                         </div>
-
-                        {/* UPI App Quick Buttons */}
                         <div className="grid grid-cols-4 gap-2 pt-1">
                           {(['GPAY', 'PHONEPE', 'PAYTM', 'BHIM'] as const).map((app) => (
                             <button
@@ -992,21 +1127,18 @@ export default function PostListingPage() {
                       <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2.5 text-xs">
                         <input
                           type="text"
-                          placeholder="Card Number: 4532 •••• •••• 8821"
-                          defaultValue="4532 8920 1823 4402"
+                          placeholder="Enter 16-digit Card Number"
                           className="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-mono text-xs"
                         />
                         <div className="grid grid-cols-2 gap-2">
                           <input
                             type="text"
                             placeholder="MM / YY"
-                            defaultValue="08 / 28"
                             className="p-2.5 bg-white border border-slate-200 rounded-xl font-mono text-xs"
                           />
                           <input
                             type="password"
                             placeholder="CVV"
-                            defaultValue="882"
                             className="p-2.5 bg-white border border-slate-200 rounded-xl font-mono text-xs"
                           />
                         </div>
@@ -1015,7 +1147,7 @@ export default function PostListingPage() {
 
                     {paymentMethod === 'NETBANKING' && (
                       <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2 text-xs">
-                        <label className="text-[11px] font-semibold text-slate-600 block">Select College Bank:</label>
+                        <label className="text-[11px] font-semibold text-slate-600 block">Select Bank:</label>
                         <select
                           value={selectedBank}
                           onChange={(e) => setSelectedBank(e.target.value)}
@@ -1031,11 +1163,20 @@ export default function PostListingPage() {
                     )}
                   </div>
 
-                  {/* Trust Footer */}
-                  <div className="flex items-center gap-2 text-[11px] text-slate-500 pt-1">
-                    <ShieldAlert className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>256-bit campus escrow encryption. Verified student badge unlocks instantly.</span>
-                  </div>
+                  {/* Mandatory Non-Refundable Confirmation */}
+                  <label className="p-3 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-2.5 text-xs text-rose-900 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={nonRefundableAccepted}
+                      onChange={(e) => setNonRefundableAccepted(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[#5423A5] rounded shrink-0"
+                    />
+                    <span className="text-[11px] leading-relaxed">
+                      <strong>Non-Refundable Policy:</strong> I understand that the listing fee (₹{listingFee})
+                      {selectedBoostPlan ? ` and Sponsored Boost charge (₹${selectedBoostPlan.price} for ${selectedBoostPlan.durationLabel})` : ''}{' '}
+                      are strictly non-refundable once activated.
+                    </span>
+                  </label>
 
                   {/* Actions */}
                   <div className="pt-2 flex items-center justify-end gap-3">
@@ -1044,15 +1185,15 @@ export default function PostListingPage() {
                       onClick={() => setIsFeeModalOpen(false)}
                       className="px-5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
                     >
-                      Cancel & Edit
+                      Cancel &amp; Edit
                     </button>
                     <button
                       type="button"
                       onClick={handlePayFeeAndPublish}
-                      disabled={isProcessingPayment}
+                      disabled={isProcessingPayment || !nonRefundableAccepted}
                       className="px-6 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-[#5423A5] hover:bg-[#35105F] text-white shadow-lg shadow-[#5423A5]/25 cursor-pointer disabled:opacity-50 flex items-center gap-2"
                     >
-                      <span>Pay ₹{platformFee} & Publish Listing</span>
+                      <span>Pay ₹{totalPayable} &amp; Publish Listing</span>
                       <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -1063,7 +1204,7 @@ export default function PostListingPage() {
                 <div className="py-12 px-4 text-center space-y-5">
                   <div className="w-16 h-16 rounded-full border-4 border-[#5423A5]/20 border-t-[#5423A5] animate-spin mx-auto" />
                   <div className="space-y-1">
-                    <h4 className="text-base font-bold text-slate-900">Authorizing Platform Fee</h4>
+                    <h4 className="text-base font-bold text-slate-900">Publishing Your Listing</h4>
                     <p className="text-xs text-slate-500">{processingStatusText}</p>
                   </div>
                 </div>
@@ -1077,14 +1218,14 @@ export default function PostListingPage() {
                   
                   <div className="space-y-1.5 max-w-sm mx-auto">
                     <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase tracking-wide">
-                      ✓ Authenticated & Verified
+                      ✓ {selectedBoostPlan ? 'Sponsored & Live' : 'Published & Live'}
                     </span>
                     <h4 className="text-xl font-black text-slate-900 tracking-tight">
-                      Platform Fee Paid & Listing Live!
+                      Listing Live on Campus!
                     </h4>
                     <p className="text-xs text-slate-600 leading-relaxed">
-                      Your listing has been verified with authentic live camera photographs and is now active for fellow
-                      students on campus.
+                      Students can now contact you directly via chat{sellerPhone ? ' or phone call' : ''}.
+                      {selectedBoostPlan ? ` Your Sponsored Boost (${selectedBoostPlan.durationLabel}) is active!` : ''}
                     </p>
                   </div>
 

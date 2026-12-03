@@ -2,35 +2,17 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import {
-  RotateCcw,
-  CheckCircle2,
-  Clock,
-  ChevronRight,
   ArrowLeft,
-  Truck,
   ShieldCheck,
-  AlertCircle,
+  MessageCircle,
+  Phone,
+  MapPin,
 } from 'lucide-react';
 
 export default function ReturnsPage() {
-  const [returnRequests] = useState([
-    {
-      id: 'ret-od-101',
-      orderNumber: 'ORD-OD-8921',
-      productTitle: 'GATE Aerospace Engineering Question Bank 2024-2025',
-      type: 'RETURN',
-      reason: 'Course syllabus changed by department',
-      refundAmount: 499,
-      status: 'APPROVED',
-      pickupDate: 'Tomorrow between 2:00 PM - 5:00 PM',
-      pickupAgent: 'Prakash (Campus Courier)',
-      createdAt: '2026-10-22',
-    },
-  ]);
-
   return (
     <div className="min-h-screen bg-slate-50/70 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
@@ -42,58 +24,55 @@ export default function ReturnsPage() {
             <ArrowLeft className="w-4 h-4" />
             Back to Account
           </Link>
-          <span className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full font-semibold">
-            7-Day Replacement & Return Policy
+          <span className="text-xs text-purple-700 bg-purple-50 border border-purple-200 px-3 py-1 rounded-full font-semibold">
+            Direct Peer-to-Peer Model
           </span>
         </div>
 
-        <h1 className="text-2xl font-black text-slate-900 mb-1">Returns & Exchanges</h1>
-        <p className="text-xs text-slate-500 mb-6">Track reverse pickups, item inspections, and replacement dispatches</p>
+        <h1 className="text-2xl font-black text-slate-900 mb-1">In-Person Inspection & Meetup Policy</h1>
+        <p className="text-xs text-slate-500 mb-6">
+          Stwapy connects campus buyers and sellers directly — there is no delivery service or courier return flow
+        </p>
 
-        {returnRequests.length === 0 ? (
-          <div className="bg-white rounded-3xl p-12 border border-slate-200 text-center">
-            <RotateCcw className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <h2 className="text-base font-bold text-slate-800">No active return requests</h2>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
-              All your purchases are eligible for hassle-free 7-day campus returns if the book edition or condition does not match.
-            </p>
+        <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-xs space-y-5">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Inspect Before You Buy on Campus</h2>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                Because Stwapy does not provide shipping, delivery, or reverse pickup, all item checks must happen face-to-face during your campus meetup.
+                Once a peer-to-peer handover is completed in person, returns or refunds are not handled by Stwapy.
+              </p>
+            </div>
           </div>
-        ) : (
-          <div className="space-y-4">
-            {returnRequests.map((ret) => (
-              <div key={ret.id} className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div>
-                    <span className="text-[11px] font-bold text-purple-700 uppercase tracking-wider">
-                      Return ID: {ret.id}
-                    </span>
-                    <p className="text-xs text-slate-400 mt-0.5">Order #{ret.orderNumber}</p>
-                  </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5" />
-                    Pickup Scheduled
-                  </span>
-                </div>
 
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">{ret.productTitle}</h3>
-                  <p className="text-xs text-slate-500 mt-1">Reason: <strong className="text-slate-700">{ret.reason}</strong></p>
-                  <p className="text-xs text-emerald-700 font-semibold mt-1">
-                    Refund Amount: ₹{ret.refundAmount} (Will be credited to original UPI account upon pickup)
-                  </p>
-                </div>
-
-                <div className="bg-slate-50 p-4 rounded-2xl flex items-center gap-3 text-xs text-slate-700 border border-slate-100">
-                  <Truck className="w-4 h-4 text-purple-700 flex-shrink-0" />
-                  <div>
-                    <span>Reverse Pickup Scheduled: <strong>{ret.pickupDate}</strong></span>
-                    <p className="text-[11px] text-slate-500">Agent: {ret.pickupAgent}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <MessageCircle className="w-4 h-4 text-purple-700 mb-2" />
+              <p className="text-xs font-bold text-slate-900">1. Chat Directly</p>
+              <p className="text-[11px] text-slate-600 mt-1">Ask for additional details or negotiate price directly in Stwapy Chat.</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <Phone className="w-4 h-4 text-purple-700 mb-2" />
+              <p className="text-xs font-bold text-slate-900">2. Call Seller Directly</p>
+              <p className="text-[11px] text-slate-600 mt-1">Use the seller&apos;s verified phone number on any listing to coordinate fast.</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <MapPin className="w-4 h-4 text-purple-700 mb-2" />
+              <p className="text-xs font-bold text-slate-900">3. Meet & Inspect</p>
+              <p className="text-[11px] text-slate-600 mt-1">Meet at a public campus spot in daylight, verify the item condition, then pay.</p>
+            </div>
           </div>
-        )}
+
+          <div className="pt-2">
+            <Link
+              href="/return-policy"
+              className="text-xs font-bold text-purple-700 hover:underline"
+            >
+              Read Full Non-Refundable Fee & Direct Meetup Policy →
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

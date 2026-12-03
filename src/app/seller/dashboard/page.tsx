@@ -2,79 +2,68 @@
 
 export const dynamic = 'force-dynamic';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { api, Listing, Conversation } from '@/lib/api';
 import {
   Package,
-  ShoppingBag,
-  TrendingUp,
-  IndianRupee,
+  MessageSquare,
+  Eye,
   Plus,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  Truck,
+  Sparkles,
+  Zap,
   ChevronRight,
-  ShieldCheck,
 } from 'lucide-react';
 
 export default function SellerDashboardPage() {
-  const stats = [
-    { label: 'Total Sales (30 Days)', value: '₹14,850', change: '+18.4%', icon: IndianRupee, color: 'text-emerald-700 bg-emerald-50' },
-    { label: 'Pending Dispatch', value: '3 Orders', change: 'Action Required', icon: ShoppingBag, color: 'text-amber-700 bg-amber-50' },
-    { label: 'Active Catalog', value: '18 Items', change: 'In Stock', icon: Package, color: 'text-purple-700 bg-purple-50' },
-    { label: 'Available Payout', value: '₹4,200', change: 'Settlement: Friday', icon: TrendingUp, color: 'text-blue-700 bg-blue-50' },
-  ];
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const pendingOrders = [
-    {
-      id: 'ORD-OD-9021',
-      buyer: 'Sameer Panda',
-      campus: 'KIIT University (KP-6 Hostel)',
-      product: 'Casio Classwiz fx-991CW Calculator',
-      price: 950,
-      status: 'PACKING_REQUIRED',
-      date: '12 mins ago',
-    },
-    {
-      id: 'ORD-OD-9018',
-      buyer: 'Ananya Rath',
-      campus: 'OUTR Bhubaneswar (Girls Hostel 1)',
-      product: 'Engineering Thermodynamics by PK Nag (8th Ed)',
-      price: 420,
-      status: 'READY_FOR_PICKUP',
-      date: '1 hour ago',
-    },
-    {
-      id: 'ORD-OD-9014',
-      buyer: 'Biswajit Behera',
-      campus: 'IIT Bhubaneswar (Argul Campus)',
-      product: 'Mini Drafter with Metal Clamp',
-      price: 350,
-      status: 'SHIPPED',
-      date: '3 hours ago',
-    },
+  useEffect(() => {
+    Promise.all([
+      api.getMyListings().catch(() => []),
+      api.getConversations().catch(() => []),
+    ])
+      .then(([l, c]) => {
+        setListings(l);
+        setConversations(c);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const activeListings = listings.filter((l) => l.status === 'ACTIVE');
+  const sponsoredCount = activeListings.filter(
+    (l) => l.isSponsored && (!l.boostExpiresAt || new Date(l.boostExpiresAt).getTime() > Date.now())
+  ).length;
+  const totalViews = listings.reduce((sum, l) => sum + (l.viewCount || 0), 0);
+
+  const stats = [
+    { label: 'Active Listings', value: `${activeListings.length}`, change: `${listings.length} total posted`, icon: Package, color: 'text-purple-700 bg-purple-50' },
+    { label: 'Sponsored / Boosted', value: `${sponsoredCount}`, change: '24h ₹9 • 3d ₹19 • 5d ₹39', icon: Sparkles, color: 'text-amber-700 bg-amber-50' },
+    { label: 'Buyer Inquiries (Chats)', value: `${conversations.length}`, change: 'Direct chat & phone', icon: MessageSquare, color: 'text-emerald-700 bg-emerald-50' },
+    { label: 'Total Listing Views', value: `${totalViews}`, change: 'Real campus views', icon: Eye, color: 'text-blue-700 bg-blue-50' },
   ];
 
   return (
     <div className="space-y-8 max-w-6xl">
-      {/* Header with CTA */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900">Seller Dashboard</h1>
-          <p className="text-xs text-slate-500 mt-0.5">Manage campus inventory, student orders, and earnings</p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Manage your real listings, Sponsored Boosts, and direct buyer inquiries
+          </p>
         </div>
 
         <Link
-          href="/seller/products"
-          className="inline-flex items-center gap-2 bg-purple-800 hover:bg-purple-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xs transition-colors"
+          href="/post"
+          className="inline-flex items-center gap-2 bg-[#5423A5] hover:bg-[#35105F] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xs transition-colors"
         >
           <Plus className="w-4 h-4" />
-          Add New Product / Book
+          Post New Listing
         </Link>
       </div>
 
-      {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat, idx) => {
           const Icon = stat.icon;
@@ -86,49 +75,67 @@ export default function SellerDashboardPage() {
                   <Icon className="w-4 h-4" />
                 </div>
               </div>
-              <div className="text-2xl font-black text-slate-900">{stat.value}</div>
-              <span className="text-[11px] font-semibold text-emerald-600 mt-1 block">{stat.change}</span>
+              <div className="text-2xl font-black text-slate-900">{loading ? '...' : stat.value}</div>
+              <span className="text-[11px] font-semibold text-slate-500 mt-1 block">{stat.change}</span>
             </div>
           );
         })}
       </div>
 
-      {/* Orders to Fulfill */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Orders Requiring Action</h2>
-            <p className="text-xs text-slate-500">Pack items safely for campus delivery</p>
+            <h2 className="text-base font-bold text-slate-900">Recent Buyer Chats</h2>
+            <p className="text-xs text-slate-500">Direct peer-to-peer messages (no delivery middlemen)</p>
           </div>
-          <Link href="/seller/orders" className="text-xs font-bold text-purple-700 hover:underline">
-            View All Orders →
+          <Link href="/dashboard?tab=messages" className="text-xs font-bold text-[#5423A5] hover:underline flex items-center gap-1">
+            Open Chats <ChevronRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="space-y-3">
-          {pendingOrders.map((ord) => (
-            <div
-              key={ord.id}
-              className="p-4 rounded-2xl border border-slate-200/70 hover:border-slate-300 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-purple-800">{ord.id}</span>
-                  <span className="text-xs text-slate-400">• {ord.date}</span>
+        {conversations.length === 0 ? (
+          <div className="py-8 text-center text-xs text-slate-500">
+            No buyer messages yet. Boost a listing from <Link href="/dashboard" className="text-[#5423A5] font-bold underline">My Listings</Link> to reach more students!
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {conversations.slice(0, 5).map((conv) => (
+              <Link
+                key={conv.id}
+                href="/dashboard?tab=messages"
+                className="p-4 rounded-2xl border border-slate-200/70 hover:border-[#5423A5]/40 transition-all flex items-center justify-between gap-4 block"
+              >
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">{conv.listingTitle}</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    From: {conv.buyerName} {conv.buyerPhone ? `• ${conv.buyerPhone}` : ''}
+                  </p>
+                  {conv.lastMessageSnippet && (
+                    <p className="text-xs text-slate-400 mt-1 line-clamp-1">{conv.lastMessageSnippet}</p>
+                  )}
                 </div>
-                <h3 className="font-bold text-slate-900 text-sm mt-1">{ord.product}</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Buyer: {ord.buyer} ({ord.campus})</p>
-              </div>
+                <span className="text-xs font-black text-[#5423A5] shrink-0">₹{conv.listingPrice}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
 
-              <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-                <span className="text-sm font-black text-slate-900">₹{ord.price}</span>
-                <button className="bg-purple-800 hover:bg-purple-900 text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors shadow-xs">
-                  {ord.status === 'PACKING_REQUIRED' ? 'Confirm Packed' : 'Hand Over to Courier'}
-                </button>
-              </div>
-            </div>
-          ))}
+      <div className="p-5 rounded-2xl bg-[#FFF7ED] border border-[#FF7900]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-[#D96500]">
+            <Zap className="w-3.5 h-3.5" /> Sponsored Boost Business Model (Non-Refundable)
+          </span>
+          <p className="text-xs text-slate-700">
+            Boost any listing for <strong>24 Hours (₹9)</strong>, <strong>3 Days (₹19)</strong>, or <strong>5 Days (₹39)</strong> to pin it at the top of the campus feed.
+          </p>
         </div>
+        <Link
+          href="/dashboard"
+          className="px-4 py-2.5 rounded-xl bg-[#FF7900] hover:bg-[#D96500] text-white text-xs font-bold shrink-0 text-center"
+        >
+          Manage &amp; Boost Listings
+        </Link>
       </div>
     </div>
   );
