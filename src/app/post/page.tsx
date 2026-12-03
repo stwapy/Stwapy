@@ -462,14 +462,20 @@ export default function PostListingPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5423A5] bg-[#5423A5]/10 px-3 py-1 rounded-full mb-2">
             <PlusCircle className="w-3.5 h-3.5" />
-            <span>Post Student Ad</span>
+            <span>Give Your Item a New Home</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Sell or Pass Down an Item
+            Sell, Share &amp; Pass It On
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Fill in the details below. Live camera photos and verification are required for genuine campus listings.
+            Connect with students around your campus and find someone who can make better use of what you no longer need.
           </p>
+          <div className="mt-4 pt-4 border-t border-slate-100">
+            <h2 className="text-base sm:text-lg font-bold text-slate-800">Tell Us About Your Item</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Share a few details about your product so fellow students can discover it, understand its condition and connect with you.
+            </p>
+          </div>
         </div>
 
         {errorMsg && (
@@ -863,19 +869,19 @@ export default function PostListingPage() {
             )}
           </div>
 
-          {/* Optional Sponsored Product Boost Business Model (Non-Refundable) */}
+          {/* Optional Sponsored Product Promotion */}
           <div className="p-5 bg-gradient-to-br from-[#FFF7ED] to-white rounded-2xl border border-[#FF7900]/30 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FF7900] text-white mb-1">
                   <Sparkles className="w-3 h-3" />
-                  <span>Sponsored Boost (Optional • Non-Refundable)</span>
+                  <span>Sponsored Placement (Optional)</span>
                 </div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Boost Your Product to the Top of Campus Feed
+                  Give Your Listing More Visibility
                 </h3>
                 <p className="text-[11px] text-slate-600 mt-0.5">
-                  Get a Sponsored badge and priority placement. Boost plans are strictly non-refundable once activated.
+                  Help more students discover your item with a sponsored placement in the campus marketplace. Sponsored listings are clearly labelled as Sponsored.
                 </p>
               </div>
             </div>
@@ -890,17 +896,17 @@ export default function PostListingPage() {
                     : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
-                <span className="text-[10px] font-bold uppercase text-slate-500 block">Standard</span>
-                <span className="text-sm font-black text-slate-900 block mt-0.5">No Boost</span>
-                <span className="text-xs font-bold text-slate-600 mt-1 block">₹0 extra</span>
+                <span className="text-[10px] font-bold uppercase text-slate-500 block">STANDARD</span>
+                <span className="text-sm font-black text-slate-900 block mt-0.5">No promotion</span>
+                <span className="text-xs font-bold text-slate-600 mt-1 block">₹0</span>
               </button>
 
               {(boostPlans.length > 0
                 ? boostPlans
                 : [
-                    { id: 'boost_24h', name: '24 Hours Boost', durationHours: 24, durationLabel: '24 Hours', price: 9, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 24h', description: '24h priority placement' },
-                    { id: 'boost_3d', name: '3 Days Boost', durationHours: 72, durationLabel: '3 Days', price: 19, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 3d', description: '3 days top spotlight' },
-                    { id: 'boost_5d', name: '5 Days Boost', durationHours: 120, durationLabel: '5 Days', price: 39, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 5d', description: '5 days max visibility' },
+                    { id: 'boost_24h', name: 'QUICK SPOTLIGHT', durationHours: 24, durationLabel: '24-hour promotion', price: 9, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 24h', description: '24-hour promotion' },
+                    { id: 'boost_3d', name: 'CAMPUS SPOTLIGHT', durationHours: 72, durationLabel: '3-day promotion', price: 19, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 3d', description: '3-day promotion' },
+                    { id: 'boost_5d', name: 'EXTENDED SPOTLIGHT', durationHours: 120, durationLabel: '5-day promotion', price: 39, isActive: true, isRefundable: false as const, badgeText: 'Sponsored • 5d', description: '5-day promotion' },
                   ]
               ).map((plan) => {
                 const isSelected = selectedBoostPlanId === plan.id;
@@ -919,9 +925,6 @@ export default function PostListingPage() {
                       <span className="text-[10px] font-black uppercase text-[#D96500] flex items-center gap-1">
                         <Zap className="w-3 h-3" /> {plan.durationLabel}
                       </span>
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
-                        Non-Ref.
-                      </span>
                     </div>
                     <span className="text-sm font-black text-slate-900 block mt-1">{plan.name}</span>
                     <span className="text-base font-black text-[#FF7900] mt-0.5 block">₹{plan.price}</span>
@@ -931,44 +934,57 @@ export default function PostListingPage() {
             </div>
           </div>
 
-          {/* Managed Price-Range Listing Fee Summary Banner */}
+          {/* Student Listing Verification Summary Banner */}
           <div className="p-4 bg-indigo-50/70 rounded-2xl border border-indigo-200/70 flex items-start gap-3">
             <div className="p-2 rounded-xl bg-[#5423A5] text-white shrink-0 mt-0.5">
               <ShieldCheck className="w-4 h-4" />
             </div>
-            <div className="space-y-1 text-xs flex-1">
+            <div className="space-y-1.5 text-xs flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-slate-900">
-                  Price-Range Listing Fee Plan {matchedSlab ? `— ${matchedSlab.name}` : ''}
-                </span>
-                <span className="font-black text-[#5423A5] text-sm">
-                  Total: ₹{totalPayable.toLocaleString('en-IN')} (Non-Refundable)
+                <div>
+                  <span className="font-bold text-slate-900 block">
+                    Student Listing Verification {matchedSlab ? `(${matchedSlab.name})` : ''}
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Your Verification Contribution • One-time payment for this listing
+                  </span>
+                </div>
+                <span className="font-black text-[#5423A5] text-base">
+                  ₹{totalPayable.toLocaleString('en-IN')}
                 </span>
               </div>
               <p className="text-slate-600 leading-relaxed text-[11px]">
-                Listing fee (<strong className="text-[#5423A5]">₹{listingFee}</strong>) is automatically calculated from our managed price-range tiers
-                {boostFee > 0 ? ` + Sponsored Boost (₹${boostFee})` : ''}. All listing and boost fees are strictly non-refundable.
+                Every paid listing goes through our verification process using your submitted photographs and details to help maintain genuine, trustworthy campus listings.
+                {boostFee > 0 ? ` Includes Sponsored promotion (₹${boostFee}).` : ''}
+              </p>
+              <p className="text-slate-500 leading-relaxed text-[11px]">
+                <strong>Please Note:</strong> Once the verification process has been successfully completed and your listing is published, the verification contribution cannot be reclaimed (subject to exceptions for duplicate charges, failed transactions, or payment errors).
               </p>
             </div>
           </div>
 
           {/* Form Actions */}
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="px-5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-7 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-[#5423A5] text-white hover:bg-[#35105F] shadow-md shadow-[#5423A5]/25 cursor-pointer disabled:opacity-50 flex items-center gap-2"
-            >
-              <span>Proceed to Pay ₹{totalPayable} &amp; Publish</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
+          <div className="pt-4 border-t border-slate-100 space-y-2">
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="px-5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-7 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-[#5423A5] text-white hover:bg-[#35105F] shadow-md shadow-[#5423A5]/25 cursor-pointer disabled:opacity-50 flex items-center gap-2"
+              >
+                <span>Verify &amp; Publish – ₹{totalPayable}</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500 text-right">
+              Your listing will go live after successful payment verification.
+            </p>
           </div>
         </form>
       </div>
